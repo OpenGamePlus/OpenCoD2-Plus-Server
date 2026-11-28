@@ -218,7 +218,7 @@ static void async_sqlite_release_references(async_sqlite_task *task)
 
 static void async_sqlite_create_task(const char *function, scr_entref_t *entref, bool save)
 {
-	long int db;
+	intptr_t db;
 	const char *query;
 
 	if ( ! stackGetParams("ls", &db, &query))
@@ -688,7 +688,7 @@ void gsc_sqlite_open()
 
 void gsc_sqlite_query()
 {
-	long int db;
+	intptr_t db;
 	const char *query;
 
 	if ( ! stackGetParams("ls", &db, &query))
@@ -771,7 +771,7 @@ void gsc_sqlite_query()
 
 void gsc_sqlite_close()
 {
-	long int db;
+	intptr_t db;
 
 	if ( ! stackGetParams("l", &db))
 	{

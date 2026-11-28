@@ -146,9 +146,9 @@ static void gsc_utils_format(const char *str, char *result)
 					break;
 
 				case STACK_INT64:
-					long int tmp_int64;
+					intptr_t tmp_int64;
 					stackGetParamInt64(param, &tmp_int64);
-					num = gsc_utils_append(result, num, "%ld", tmp_int64);
+					num = gsc_utils_append(result, num, "%lld", (long long)tmp_int64);
 					break;
 				}
 
@@ -469,7 +469,7 @@ void gsc_utils_float()
 		return;
 
 	case STACK_INT64:
-		long int asinteger64;
+		intptr_t asinteger64;
 		stackGetParamInt64(0, &asinteger64);
 		stackPushFloat( float(asinteger64) );
 		return;

@@ -4688,14 +4688,14 @@ void Scr_CastWeakerStringPair( VariableValue *value1, VariableValue *value2 )
 	if ( type1 == VAR_INT64 && type2 == VAR_INTEGER )
 	{
 		value2->type = VAR_INT64;
-		value2->u.int64Value = (long int)value2->u.intValue;
+		value2->u.int64Value = (intptr_t)value2->u.intValue;
 		return;
 	}
 
 	if ( type1 == VAR_INTEGER && type2 == VAR_INT64 )
 	{
 		value1->type = VAR_INT64;
-		value1->u.int64Value = (long int)value1->u.intValue;
+		value1->u.int64Value = (intptr_t)value1->u.intValue;
 		return;
 	}
 
@@ -4809,14 +4809,14 @@ void Scr_CastWeakerPair( VariableValue *value1, VariableValue *value2 )
 	if ( type1 == VAR_INT64 && type2 == VAR_INTEGER )
 	{
 		value2->type = VAR_INT64;
-		value2->u.int64Value = (long int)value2->u.intValue;
+		value2->u.int64Value = (intptr_t)value2->u.intValue;
 		return;
 	}
 
 	if ( type1 == VAR_INTEGER && type2 == VAR_INT64 )
 	{
 		value1->type = VAR_INT64;
-		value1->u.int64Value = (long int)value1->u.intValue;
+		value1->u.int64Value = (intptr_t)value1->u.intValue;
 		return;
 	}
 

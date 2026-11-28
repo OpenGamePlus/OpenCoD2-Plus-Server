@@ -68,7 +68,7 @@ struct VariableStackBuffer
 union VariableUnion
 {
 	int intValue;
-	long int int64Value;
+	intptr_t int64Value;  // pointer-sized: scripts keep addresses in it, and long is 4 bytes on Win64
 	float floatValue;
 	unsigned int stringValue;
 	const float *vectorValue;
@@ -932,7 +932,7 @@ unsigned int Scr_GetNumParam();
 void Scr_AddUndefined();
 void Scr_AddBool(bool value);
 void Scr_AddInt(int value);
-void Scr_AddInt64(long int value);
+void Scr_AddInt64(intptr_t value);
 void Scr_AddFloat(float value);
 void Scr_AddAnim(scr_anim_s value);
 void Scr_AddObject(unsigned int id);
@@ -949,7 +949,7 @@ scr_entref_t Scr_GetEntityRef( unsigned long index );
 unsigned short Scr_ExecEntThreadNum(int entnum, int classnum, int handle, unsigned int paramcount);
 void Scr_FreeThread(unsigned short handle);
 int Scr_GetInt(unsigned long index);
-long int Scr_GetInt64(unsigned long index);
+intptr_t Scr_GetInt64(unsigned long index);
 float Scr_GetFloat(unsigned long index);
 unsigned int Scr_GetConstString(unsigned long index);
 unsigned int Scr_GetConstStringIncludeNull(unsigned long index);
@@ -1072,7 +1072,7 @@ unsigned int SL_FindLowercaseString(const char *upperstring);
 unsigned int SL_FindString(const char *string);
 unsigned int SL_GetString_(const char *str, unsigned int user);
 unsigned int SL_GetString(const char *str, unsigned int user);
-unsigned int SL_GetStringForInt(long int i);
+unsigned int SL_GetStringForInt(intptr_t i);
 unsigned int SL_GetStringForFloat(float f);
 unsigned int SL_GetStringForVector(const float *v);
 int SL_GetStringLen(unsigned int stringValue);

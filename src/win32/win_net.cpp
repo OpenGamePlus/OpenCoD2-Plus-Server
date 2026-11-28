@@ -300,7 +300,9 @@ qboolean Sys_GetPacket( netadr_t *net_from, msg_t *net_message ) {
 			SockadrToNetadr( &from, net_from );
 			net_message->readcount = 0;
 		}
-		net_from->altPort = protocol == 2;
+		if ( net_from->type == NA_IP ) {
+			net_from->altPort = protocol == 2;	// an IPX address keeps its last node byte there
+		}
 
 		if( ret == net_message->maxsize ) {
 			Com_Printf( "Oversize packet from %s\n", NET_AdrToString (*net_from) );

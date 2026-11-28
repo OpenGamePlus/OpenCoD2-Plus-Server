@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+"""Tests the script VM's switch tables and libcod's raw memory functions.
+
+    python3 scripts/script_vm_test.py /path/to/CoD2 [--binary bin/cod2rev_lnxded]
+
+A test script is installed as a mod in a temporary folder, next to the game's
+own _callbacksetup.gsc with one line added (as http_test.py does); it writes
+VMTEST lines to games_mp.log, which are checked here. A switch that falls off
+its last case runs OP_endswitch, which skips the case table: 12 bytes a case
+on Win64, 16 on Linux x64. memory_int_set writes 4 bytes, not a long's 8.
+Exits with 0 when every check passes.
+"""
+import argparse, os, re, subprocess, sys, tempfile
+
+from install_bots import read_game_script
+from smoke_test import free_port, log_lines
+from http_test import wait_line
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+MOD = 'vmtest'
+CALLBACKS = 'maps/mp/gametypes/_callbacksetup.gsc'
+MARKER = '[[level.callbackStartGameType]]();'
+HOOK = 'thread maps\\mp\\gametypes\\_vmtest::main();'
+
+TEST_SCRIPT = r'''
+main()
+{
+	n = 0;
+	for (i = 0; i < 3; i++)
+	{
+		switch (i)
+		{
+		case 0: n += 1;
+		case 1: n += 10;
+		case 2: n += 100;
+		}
+		n += 1000;
+	}
+	logprint("VMTEST switch " + n + "\n");
+
+	p = memory_malloc(8);
+	memory_memset(p, 255, 8);
+	memory_int_set(p, 5);
+	logprint("VMTEST memory " + memory_int_get(p) + " " + memory_int_get(p + 4) + "\n");
+	memory_free(p);
+	logprint("VMTEST end\n");
+}
+'''
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    ap.add_argument('game_dir')
+    ap.add_argument('--binary', default=os.path.join(ROOT, 'bin', 'cod2rev_lnxded'))
+    ap.add_argument('--map', default='mp_toujane')
+    args = ap.parse_args()
+
+    failures = []
+
+    def check(name, ok, detail=''):
+        print(f'{"ok  " if ok else "FAIL"} {name}' + (f' ({detail})' if detail else ''))
+        if not ok:
+            failures.append(name)
+
+    with tempfile.TemporaryDirectory(prefix='cod2rev_vm_') as home:
+        text, _ = read_game_script(args.game_dir, CALLBACKS)
+        if text.count(MARKER) != 1:
+            sys.exit(f'{CALLBACKS} does not look like the stock file')
+        newline = '\r\n' if '\r\n' in text else '\n'
+        folder = os.path.join(home, MOD, 'maps', 'mp', 'gametypes')
+        os.makedirs(folder)
+        with open(os.path.join(folder, '_callbacksetup.gsc'), 'w', encoding='latin-1', newline='') as f:
+            f.write(text.replace(MARKER, MARKER + newline + '\t\t' + HOOK))
+        with open(os.path.join(folder, '_vmtest.gsc'), 'w', encoding='latin-1', newline='') as f:
+            f.write(TEST_SCRIPT)
+
+        game_log = os.path.join(home, MOD, 'games_mp.log')
+        server_log = os.path.join(home, 'server.log')
+        with open(server_log, 'wb') as out:
+            server = subprocess.Popen(
+                [args.binary, '+set', 'fs_basepath', os.path.abspath(args.game_dir), '+set', 'fs_homepath', home,
+                 '+set', 'fs_game', MOD, '+set', 'dedicated', '1', '+set', 'net_port', str(free_port()),
+                 '+set', 'sv_cracked', '1', '+set', 'g_gametype', 'tdm', '+set', 'g_logSync', '1',
+                 '+set', 'sv_libcodUnsafe', '1', '+map', args.map],
+                stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT)
+        try:
+            check('test script finished', wait_line(game_log, r'^VMTEST end', 120))
+        finally:
+            server.terminate()
+            try:
+                server.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                server.kill()
+
+        lines = {l.split(' ')[1]: l for l in log_lines(game_log) if l.startswith('VMTEST ')}
+        # i = 0 runs every case, 1 the last two, 2 the last; each falls off the end
+        check('switch falls off its last case', lines.get('switch') == 'VMTEST switch 3321', lines.get('switch'))
+        check('memory_int_set writes 4 bytes', lines.get('memory') == 'VMTEST memory 5 -1', lines.get('memory'))
+        if failures:
+            print(open(server_log, encoding='latin-1').read()[-3000:])
+
+    print('All checks passed' if not failures else 'FAILED: ' + ', '.join(failures))
+    sys.exit(1 if failures else 0)
+
+
+if __name__ == '__main__':
+    main()

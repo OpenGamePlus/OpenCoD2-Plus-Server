@@ -101,19 +101,6 @@ const float* Scr_ReadVector( const char **pos )
 
 /*
 ==============
-Scr_ReadIntArray
-==============
-*/
-const long int* Scr_ReadIntArray( const char **pos, int count )
-{
-	const long int *value = reinterpret_cast<const long int *>(*pos);
-	*pos += sizeof(const long int) * count;
-
-	return value;
-}
-
-/*
-==============
 Scr_ReadUnsignedShort
 ==============
 */
@@ -683,7 +670,7 @@ int Scr_GetInt( unsigned long index )
 Scr_GetInt64
 ==============
 */
-long int Scr_GetInt64( unsigned long index )
+intptr_t Scr_GetInt64( unsigned long index )
 {
 	VariableValue *value;
 
@@ -1574,7 +1561,7 @@ void Scr_AddInt( int value )
 Scr_AddInt64
 ==============
 */
-void Scr_AddInt64( long int value )
+void Scr_AddInt64( intptr_t value )
 {
 	IncInParam();
 
@@ -4906,7 +4893,8 @@ loop_dec_top:
 
 		case OP_endswitch:
 			gCaseCount = Scr_ReadUnsignedShort(&fs.pos);
-			Scr_ReadIntArray(&fs.pos, sizeof(unsigned short) * gCaseCount);
+			// the case table EmitSwitchStatement wrote: 1.3 skipped 8 bytes a case, which is 12 on Win64 (4-byte long)
+			fs.pos += gCaseCount * (sizeof(unsigned long) + sizeof(const char *));
 			continue;
 
 		case OP_vector:

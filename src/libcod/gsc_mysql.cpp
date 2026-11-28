@@ -34,7 +34,7 @@ MYSQL *cod_mysql_connection = NULL;
 
 // A failed mysql_real_connect and mysql_store_result for a statement without
 // rows give 0; the client library dereferences it, so it is refused here
-static bool mysql_valid_handle(const char *function, long int handle)
+static bool mysql_valid_handle(const char *function, intptr_t handle)
 {
 	if(handle != 0)
 		return true;
@@ -359,7 +359,7 @@ void gsc_mysql_reuse_connection()
 
 void gsc_mysql_real_connect()
 {
-	long int mysql;
+	intptr_t mysql;
 	int port;
 	const char *host, *user, *pass, *db;
 
@@ -389,7 +389,7 @@ void gsc_mysql_real_connect()
 
 void gsc_mysql_close()
 {
-	long int mysql;
+	intptr_t mysql;
 
 	if ( ! stackGetParams("l", &mysql))
 	{
@@ -410,7 +410,7 @@ void gsc_mysql_close()
 
 void gsc_mysql_query()
 {
-	long int mysql;
+	intptr_t mysql;
 	const char *query;
 
 	if ( ! stackGetParams("ls", &mysql, &query))
@@ -429,7 +429,7 @@ void gsc_mysql_query()
 
 void gsc_mysql_errno()
 {
-	long int mysql;
+	intptr_t mysql;
 
 	if ( ! stackGetParams("l", &mysql))
 	{
@@ -447,7 +447,7 @@ void gsc_mysql_errno()
 
 void gsc_mysql_error()
 {
-	long int mysql;
+	intptr_t mysql;
 
 	if ( ! stackGetParams("l", &mysql))
 	{
@@ -465,7 +465,7 @@ void gsc_mysql_error()
 
 void gsc_mysql_affected_rows()
 {
-	long int mysql;
+	intptr_t mysql;
 
 	if ( ! stackGetParams("l", &mysql))
 	{
@@ -483,7 +483,7 @@ void gsc_mysql_affected_rows()
 
 void gsc_mysql_store_result()
 {
-	long int mysql;
+	intptr_t mysql;
 
 	if ( ! stackGetParams("l", &mysql))
 	{
@@ -500,7 +500,7 @@ void gsc_mysql_store_result()
 
 void gsc_mysql_num_rows()
 {
-	long int result;
+	intptr_t result;
 
 	if ( ! stackGetParams("l", &result))
 	{
@@ -518,7 +518,7 @@ void gsc_mysql_num_rows()
 
 void gsc_mysql_num_fields()
 {
-	long int result;
+	intptr_t result;
 
 	if ( ! stackGetParams("l", &result))
 	{
@@ -536,7 +536,7 @@ void gsc_mysql_num_fields()
 
 void gsc_mysql_field_seek()
 {
-	long int result;
+	intptr_t result;
 	int offset;
 
 	if ( ! stackGetParams("li", &result, &offset))
@@ -555,7 +555,7 @@ void gsc_mysql_field_seek()
 
 void gsc_mysql_fetch_field()
 {
-	long int result;
+	intptr_t result;
 
 	if ( ! stackGetParams("l", &result))
 	{
@@ -579,7 +579,7 @@ void gsc_mysql_fetch_field()
 
 void gsc_mysql_fetch_row()
 {
-	long int result;
+	intptr_t result;
 
 	if ( ! stackGetParams("l", &result))
 	{
@@ -615,7 +615,7 @@ void gsc_mysql_fetch_row()
 
 void gsc_mysql_free_result()
 {
-	long int result;
+	intptr_t result;
 
 	if ( ! stackGetParams("l", &result))
 	{
@@ -631,7 +631,7 @@ void gsc_mysql_free_result()
 
 void gsc_mysql_real_escape_string()
 {
-	long int mysql;
+	intptr_t mysql;
 	const char *str;
 
 	if ( ! stackGetParams("ls", &mysql, &str))

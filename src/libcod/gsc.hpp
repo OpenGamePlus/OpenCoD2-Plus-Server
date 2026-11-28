@@ -128,7 +128,7 @@ int stackGetParams(const char *params, ...);
 void stackError(const char *format, ...);
 
 int stackGetParamInt(int param, int *value);
-int stackGetParamInt64(int param, long int *value);
+int stackGetParamInt64(int param, intptr_t *value);
 int stackGetParamFunction(int param, int *value);
 int stackGetParamString(int param, const char **value);
 int stackGetParamConstString(int param, unsigned int *value);

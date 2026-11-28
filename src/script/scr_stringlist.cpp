@@ -278,11 +278,11 @@ unsigned int SL_GetStringForVector( const vec3_t v )
 SL_GetStringForInt
 ==============
 */
-unsigned int SL_GetStringForInt( long int i )
+unsigned int SL_GetStringForInt( intptr_t i )
 {
 	char tempString[128];
 
-	sprintf( tempString, "%li", i );
+	sprintf( tempString, "%lld", (long long)i );
 	return SL_GetString_( tempString, 0 );
 }
 

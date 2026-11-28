@@ -541,7 +541,7 @@ void SVC_Info( netadr_t from )
 	}
 
 	Info_SetValueForKey( infostring, "challenge", Cmd_Argv( 1 ) );
-	Info_SetValueForKey( infostring, "protocol", va( "%i", from.altPort ? ALT_PORT_PROTOCOL : PROTOCOL_VERSION ) );
+	Info_SetValueForKey( infostring, "protocol", va( "%i", ( from.type == NA_IP && from.altPort ) ? ALT_PORT_PROTOCOL : PROTOCOL_VERSION ) );
 	Info_SetValueForKey( infostring, "hostname", sv_hostname->current.string );
 	Info_SetValueForKey( infostring, "mapname", sv_mapname->current.string );
 
@@ -707,7 +707,7 @@ void SVC_Status( netadr_t from, bool toMaster )
 
 	Info_SetValueForKey( infostring, "challenge", Cmd_Argv( 1 ) );
 
-	if ( from.altPort )
+	if ( from.type == NA_IP && from.altPort )
 	{
 		Info_SetValueForKey( infostring, "protocol", va( "%i", ALT_PORT_PROTOCOL ) );
 		Info_SetValueForKey( infostring, "shortversion", ALT_PORT_VERSION );

@@ -5,6 +5,12 @@ rewritten, at most three bullets each. It records why work mattered, what was
 rejected and what is left open; for what changed in detail see
 [../CHANGES.md](../CHANGES.md) and `git log`.
 
+## 2026-11-28 — LLP64 leftovers, playerstate count, IPX byte
+
+- GSC int64 (`int64Value`, `Scr_AddInt64`/`Scr_GetInt64`, `stackGetParams` `l`, libcod's memory, sqlite and mysql handles, `SL_GetStringForInt`) is `intptr_t`: the same size as `long` on every build but Windows x64, where it held pointers in 4 bytes; that kept OpenCoD2-Plus's 64-bit Windows client without libcod. `memory_int_set` wrote a `long` (8 bytes on Linux x64) for an int. `OP_endswitch` skipped `2 * count` longs, which is a case entry (`unsigned long` + code pointer) everywhere but LLP64; the dead `Scr_ReadIntArray` went with it.
+- `MSG_ReadDeltaPlayerstate` drops a count over `playerStateFields`, as the engine's (1.3's) client does; the server only reads its own cached snapshots, so it was not reachable from outside. On Windows `Sys_GetPacket` cleared `altPort` for every protocol, which overlays an IPX address's `ipx[9]`; it and `SVC_Info`/`SVC_Status` now read it for `NA_IP` only.
+- `scripts/script_vm_test.py` failed on the old `dev` (`memory 5 0`) and passes on 1.3 x64 and x86. The 1.0 smoke test once got a regular heartbeat where it waits for the flatline after SIGTERM; it passed on rerun and on unchanged `dev`, so it is a timing race in the test.
+
 ## 2026-11-11 — known gaps: LAN IP, rcon lockout, votes, bots
 
 - On Linux `NET_GetLocalAddress` resolved the host name: on this WSL host it gives only IPv6, so the server knew no LAN IP at all, and on Debian's default `/etc/hosts` only 127.0.1.1; the Plus ID rule then refused LAN players without `net_ip`. It now reads the interfaces (`getifaddrs`) and keeps only private IPv4s, so a public interface no longer puts its /24 into `Sys_IsLANAddress` (no authorize, no rate cap). The old loop also left `localIP[0]` at 0.0.0.0. The rcon lockout's eviction, read-only until now, runs in `rcon_lockout_test.py`: `unshare -rn` gives a network namespace without root, with 70 addresses outside the exempt 127/8.

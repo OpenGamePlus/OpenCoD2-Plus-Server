@@ -60,6 +60,7 @@ run_bin.sh               runs bin/ from the repository (upstream's)
 | Smoke test | `python3 scripts/smoke_test.py <game>` (`--protocol 118` or `--plus`, `--binary <bin>`) |
 | Bots test | `python3 scripts/bots_test.py <game> [--gametype sd\|ctf\|hq]` |
 | HTTP test | `python3 scripts/http_test.py <game>` |
+| Script VM test | `python3 scripts/script_vm_test.py <game>` |
 | Plus rules test | `python3 scripts/plus_rules_test.py <game> --binary <1.3 Plus bin>` |
 | Plus ID test | `python3 scripts/plusid_test.py <game>` |
 | Rcon lockout test | `python3 scripts/rcon_lockout_test.py <game>` |

@@ -2191,6 +2191,12 @@ void MSG_ReadDeltaPlayerstate( msg_t *msg, playerState_t *from, playerState_t *t
 
 	lc = MSG_ReadByte( msg );
 
+	if ( lc > (int)ARRAY_COUNT( playerStateFields ) )
+	{
+		// 1.3's client drops here too (the engine's MSG_ReadDeltaPlayerstate); this one read past the table
+		Com_Error( ERR_DROP, "MSG_ReadDeltaPlayerstate: bad field count %i", lc );
+	}
+
 	for ( i = 0, field = playerStateFields ; i < lc ; i++, field++ )
 	{
 		fromF = ( int * )( (byte *)from + field->offset );

@@ -685,7 +685,7 @@ int stackGetParams(const char *params, ...)
 
 		case 'l':
 		{
-			long int *tmp = va_arg(args, long int *);
+			intptr_t *tmp = va_arg(args, intptr_t *);
 			if ( ! stackGetParamInt64(i, tmp))
 			{
 				Com_DPrintf("\nstackGetParams() Param %i is not an int64\n", (int)i);
@@ -777,7 +777,7 @@ int stackGetParamInt(int param, int *value)
 	return 1;
 }
 
-int stackGetParamInt64(int param, long int *value)
+int stackGetParamInt64(int param, intptr_t *value)
 {
 	if (param >= Scr_GetNumParam())
 		return 0;
