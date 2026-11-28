@@ -16,6 +16,14 @@ void gsc_utils_getarraykeys()
 		return;
 	}
 
+	// only an array keeps its size there: an entity's holds its number, a struct's nothing
+	if (Scr_GetPointerType(0) != VAR_ARRAY)
+	{
+		stackError("gsc_utils_getarraykeys() argument is not an array");
+		stackPushUndefined();
+		return;
+	}
+
 	int arraysize = GetArraySize(arrIndex);
 
 	if (!arraysize)
@@ -37,6 +45,8 @@ void gsc_utils_getarraykeys()
 	for (int i = 0; i < arraysize; i++)
 	{
 		index = FindNextSibling(index);
+		if (!index)
+			break;
 		name = GetVariableName(index);
 
 		VariableValue key = Scr_GetArrayIndexValue(name);

@@ -2555,6 +2555,11 @@ static void SV_WWWDownload_f( client_t *cl )
 		return;
 	}
 
+	// New: downloadingWWW stays set, so a client in the game could send ack then
+	// fail and be sent a gamestate, running ClientBegin again (as donedl did)
+	if ( cl->state == CS_ACTIVE )
+		return;
+
 	if ( !Q_stricmp( subcmd, "ack" ) )
 	{
 		if ( cl->clientDownloadingWWW )

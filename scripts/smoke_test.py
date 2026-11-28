@@ -364,13 +364,14 @@ def check_master(args, check):
 
             # SIGTERM quits as the quit command does
             server.send_signal(signal.SIGTERM)
-            flat = master.receive(lambda t: t.startswith('heartbeat '), 10)
-            check('flatline heartbeat on SIGTERM', flat is not None and flat[1] == 'heartbeat flatline\n',
-                  repr(flat[1]) if flat else 'nothing received')
+            # a regular heartbeat sent just before the signal may arrive first
+            flats = [f for f in (master.receive(lambda t: t == 'heartbeat flatline\n', 10)
+                                 for _ in range(2 if alt_port else 1)) if f]
+            check('flatline heartbeat on SIGTERM', bool(flats), '' if flats else 'nothing received')
             if alt_port:
-                flat = master.receive(lambda t: t.startswith('heartbeat '), 5)
-                check('flatline heartbeat from net_altPort', flat is not None and flat[0][1] == alt_port
-                      and flat[1] == 'heartbeat flatline\n', repr(flat[1]) if flat else 'nothing received')
+                from_alt = any(f[0][1] == alt_port for f in flats)
+                check('flatline heartbeat from net_altPort', from_alt,
+                      '' if from_alt else ', '.join(str(f[0]) for f in flats) or 'nothing received')
             try:
                 server.wait(timeout=10)
             except subprocess.TimeoutExpired:

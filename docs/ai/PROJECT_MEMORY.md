@@ -5,6 +5,12 @@ rewritten, at most three bullets each. It records why work mattered, what was
 rejected and what is left open; for what changed in detail see
 [../CHANGES.md](../CHANGES.md) and `git log`.
 
+## 2026-11-28 — audit of src/server, src/game, src/libcod
+
+- Three read-only passes, each finding checked in the code before a fix. No remote packet reaches an overrun in `src/server`; the fixes are for script arguments (`getSubStr`'s 1024th byte, `getArrayKeys` on non-arrays, `spectatorclient` past `sv_maxclients`, `openfile`/`fgetarg` reusing a freed buffer), `json_load_async`'s `Com_Printf` from its worker, rcon replies that lost a character a packet, and `wwwdl` from a player in the game. `script_vm_test.py` covers the script ones: on the previous build its mod died in `getArrayKeys`.
+- Kept as 1.3 has them: `finishPlayerDamage` reads its inflictor from argument 1 (the engine's independent reconstruction does too) and a `cmd.weapon` up to 255 tests a bit past `ps->weapons`, which stays inside the playerstate and is then bounded by `BG_GetNumWeapons`. The rest is in [../roadmap/debt.md](../roadmap/debt.md).
+- The smoke test's flatline check took the first heartbeat after SIGTERM, which could be a regular one already on its way; it now waits for the flatlines.
+
 ## 2026-11-28 — LLP64 leftovers, playerstate count, IPX byte
 
 - GSC int64 (`int64Value`, `Scr_AddInt64`/`Scr_GetInt64`, `stackGetParams` `l`, libcod's memory, sqlite and mysql handles, `SL_GetStringForInt`) is `intptr_t`: the same size as `long` on every build but Windows x64, where it held pointers in 4 bytes; that kept OpenCoD2-Plus's 64-bit Windows client without libcod. `memory_int_set` wrote a `long` (8 bytes on Linux x64) for an int. `OP_endswitch` skipped `2 * count` longs, which is a case entry (`unsigned long` + code pointer) everywhere but LLP64; the dead `Scr_ReadIntArray` went with it.

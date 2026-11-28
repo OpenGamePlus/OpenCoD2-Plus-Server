@@ -13,14 +13,15 @@ void SV_FlushRedirect( char *outputbuf )
 
 	len = strlen(outputbuf);
 
-	while ( len > sizeof(buf) - 6 )
+	// New: - 7, not - 6: "print\n" and a chunk filled buf with no room for the NUL, so each chunk lost its last character
+	while ( len > sizeof(buf) - 7 )
 	{
-		c = outputbuf[sizeof(buf) - 6];
-		outputbuf[sizeof(buf) - 6] = 0;
+		c = outputbuf[sizeof(buf) - 7];
+		outputbuf[sizeof(buf) - 7] = 0;
 		Com_sprintf(buf, sizeof(buf), "print\n%s", outputbuf);
 		NET_OutOfBandPrint(NS_SERVER, svs.redirectAddress, buf);
-		len -= sizeof(buf) - 6;
-		outputbuf += sizeof(buf) - 6;
+		len -= sizeof(buf) - 7;
+		outputbuf += sizeof(buf) - 7;
 		*outputbuf = c;
 	}
 

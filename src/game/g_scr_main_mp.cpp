@@ -3261,9 +3261,16 @@ void Scr_GetSubStr()
 		end = Scr_GetInt(2);
 	}
 
+	// New: a start outside the string read before it or past its end
+	if ( start < 0 || start > (int)strlen(s) )
+	{
+		Scr_ParamError(1, va("start %i is outside the string", start));
+	}
+
 	for ( i = 0; start < end; i++, start++ )
 	{
-		if ( i >= sizeof(tempString) )
+		// New: - 1 leaves room for the terminator; a 1024-character result wrote past tempString
+		if ( i >= sizeof(tempString) - 1 )
 		{
 			Scr_Error("string too long");
 		}
@@ -4365,6 +4372,15 @@ void GScr_FGetArg()
 		return;
 	}
 
+	// New: before the first freadln the mark still pointed into the last file
+	// read in this slot, which closefile had freed
+	if ( !level.currentScriptIOLineMark[filenum].lines )
+	{
+		Com_Printf("freadline failed, no line of file number %i read yet\n", filenum);
+		Scr_AddString("");
+		return;
+	}
+
 	const char *token = NULL;
 	const char *buf = level.openScriptIOFileBuffers[filenum];
 
@@ -4549,7 +4565,9 @@ void GScr_OpenFile()
 
 	for ( filenum = 0; filenum < MAX_SCRIPT_IO_FILE_HANDLES; filenum++ )
 	{
-		if ( level.openScriptIOFileHandles[filenum] < 0 )
+		// New: a file open for reading has no handle, only its buffer; reusing its
+		// slot leaked the buffer and its parse session
+		if ( level.openScriptIOFileHandles[filenum] < 0 && !level.openScriptIOFileBuffers[filenum] )
 		{
 			f = &level.openScriptIOFileHandles[filenum];
 			break;

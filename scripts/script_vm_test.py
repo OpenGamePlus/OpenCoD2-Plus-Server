@@ -8,7 +8,8 @@ own _callbacksetup.gsc with one line added (as http_test.py does); it writes
 VMTEST lines to games_mp.log, which are checked here. A switch that falls off
 its last case runs OP_endswitch, which skips the case table: 12 bytes a case
 on Win64, 16 on Linux x64. memory_int_set writes 4 bytes, not a long's 8.
-Exits with 0 when every check passes.
+getSubStr, getArrayKeys, openfile and fgetarg get the arguments that read or
+wrote out of bounds. Exits with 0 when every check passes.
 """
 import argparse, os, re, subprocess, sys, tempfile
 
@@ -43,6 +44,22 @@ main()
 	memory_int_set(p, 5);
 	logprint("VMTEST memory " + memory_int_get(p) + " " + memory_int_get(p + 4) + "\n");
 	memory_free(p);
+
+	s = "";
+	for (i = 0; i < 1100; i++)
+		s += "a";
+	logprint("VMTEST substr " + isDefined(getSubStr(s, 0, 1024)) + " " + getSubStr(s, 0, 1023).size + " " + isDefined(getSubStr("abc", 5)) + "\n");
+
+	logprint("VMTEST arraykeys " + isDefined(getArrayKeys(spawnstruct())) + " " + isDefined(getArrayKeys(spawn("script_origin", (0, 0, 0)))) + " " + getArrayKeys(strTok("a b", " ")).size + "\n");
+
+	f = openfile("vmtest.csv", "read");
+	freadln(f);
+	closefile(f);
+	f = openfile("vmtest.csv", "read");
+	g = openfile("vmtest.csv", "read");
+	logprint("VMTEST fileio [" + fgetarg(f, 0) + "] " + g + "\n");
+	closefile(f);
+
 	logprint("VMTEST end\n");
 }
 '''
@@ -73,6 +90,9 @@ def main():
             f.write(text.replace(MARKER, MARKER + newline + '\t\t' + HOOK))
         with open(os.path.join(folder, '_vmtest.gsc'), 'w', encoding='latin-1', newline='') as f:
             f.write(TEST_SCRIPT)
+        os.makedirs(os.path.join(home, MOD, 'scriptdata'))
+        with open(os.path.join(home, MOD, 'scriptdata', 'vmtest.csv'), 'w') as f:
+            f.write('stale,b\n')
 
         game_log = os.path.join(home, MOD, 'games_mp.log')
         server_log = os.path.join(home, 'server.log')
@@ -96,6 +116,12 @@ def main():
         # i = 0 runs every case, 1 the last two, 2 the last; each falls off the end
         check('switch falls off its last case', lines.get('switch') == 'VMTEST switch 3321', lines.get('switch'))
         check('memory_int_set writes 4 bytes', lines.get('memory') == 'VMTEST memory 5 -1', lines.get('memory'))
+        # an error leaves the builtin's result undefined; the thread goes on outside developer mode
+        check('getSubStr keeps room for its terminator and its start in the string',
+              lines.get('substr') == 'VMTEST substr 0 1023 0', lines.get('substr'))
+        check('getArrayKeys takes arrays only', lines.get('arraykeys') == 'VMTEST arraykeys 0 0 2', lines.get('arraykeys'))
+        check('fgetarg before freadln reads nothing freed; a busy read slot is refused',
+              lines.get('fileio') == 'VMTEST fileio [] -1', lines.get('fileio'))
         if failures:
             print(open(server_log, encoding='latin-1').read()[-3000:])
 

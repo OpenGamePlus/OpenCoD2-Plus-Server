@@ -1069,6 +1069,7 @@ struct json_async_job
 	yyjson_mut_doc *save_doc;
 	int             save_pretty;
 	int             save_ok;    // 1 on successful write, 0 otherwise  (mutex-guarded)
+	char            warning[256]; // written by the worker before status, printed by json_async_result
 
 	struct json_async_job *next;
 };
@@ -1173,14 +1174,15 @@ static void * json_async_load_worker(void *arg)
 	// the worker cannot stackError (wrong thread).
 	if ( parsed != NULL && yyjson_doc_get_val_count(parsed) > JSON_MAX_VALUES )
 	{
-		Com_Printf("[JSON] WARN: async load '%s' has %u values, max is %d - job failed\n", job->abspath, (unsigned)yyjson_doc_get_val_count(parsed), JSON_MAX_VALUES);
+		// not Com_Printf: the console and the rcon redirect belong to the main thread
+		snprintf(job->warning, sizeof(job->warning), "[JSON] WARN: async load '%s' has %u values, max is %d - job failed\n", job->abspath, (unsigned)yyjson_doc_get_val_count(parsed), JSON_MAX_VALUES);
 		yyjson_doc_free(parsed);
 		parsed = NULL;
 	}
 
 	if ( parsed != NULL && json_distinct_string_bytes(parsed) > JSON_MAX_STRING_BYTES )
 	{
-		Com_Printf("[JSON] WARN: async load '%s' has too much text, max is %d bytes - job failed\n", job->abspath, JSON_MAX_STRING_BYTES);
+		snprintf(job->warning, sizeof(job->warning), "[JSON] WARN: async load '%s' has too much text, max is %d bytes - job failed\n", job->abspath, JSON_MAX_STRING_BYTES);
 		yyjson_doc_free(parsed);
 		parsed = NULL;
 	}
@@ -1622,6 +1624,9 @@ void gsc_json_async_result()
 	job->load_doc  = NULL; // taken
 
 	pthread_mutex_unlock(&json_async_mutex);
+
+	if ( job->warning[0] )
+		Com_Printf("%s", job->warning);
 
 	// Push the return value while OUTSIDE the mutex (json_to_gsc_push may
 	// recurse and we don't want to hold the lock during that).

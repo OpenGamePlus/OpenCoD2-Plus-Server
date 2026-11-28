@@ -124,7 +124,9 @@ void ClientScr_SetSpectatorClient( gclient_t *pSelf, const game_client_field_t *
 	assert(pSelf);
 	iNewSpectatorClient = Scr_GetInt(0);
 
-	if ( iNewSpectatorClient < -1 || iNewSpectatorClient >= MAX_CLIENTS )
+	// New: level.maxclients, not MAX_CLIENTS: svs.clients holds sv_maxclients entries,
+	// and the spectator's frame read the client past them
+	if ( iNewSpectatorClient < -1 || iNewSpectatorClient >= level.maxclients )
 		Scr_Error("spectatorclient can only be set to -1, or a valid client number");
 
 	pSelf->sess.forceSpectatorClient = iNewSpectatorClient;
