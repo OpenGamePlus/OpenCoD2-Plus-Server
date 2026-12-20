@@ -19,7 +19,7 @@ on:
 jobs:
   linux:
     name: Linux (${{ matrix.bits }}-bit), CoD2 ${{ matrix.version }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # its glibc 2.39 keeps the binaries at GLIBC_2.38; ubuntu-latest needs 2.43
     strategy:
       fail-fast: false
       matrix:
@@ -81,7 +81,7 @@ jobs:
     # Only checks that the MySQL functions build; the binary needs the
     # client library at run time, so it is not published.
     name: Linux (64-bit) with MySQL, CoD2 1.0
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # its glibc 2.39 keeps the binaries at GLIBC_2.38; ubuntu-latest needs 2.43
     steps:
       - uses: actions/checkout@v7
       - name: Install the MariaDB client library
@@ -94,7 +94,7 @@ jobs:
 
   windows:
     name: Windows (MinGW cross-build), CoD2 ${{ matrix.version }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # its glibc 2.39 keeps the binaries at GLIBC_2.38; ubuntu-latest needs 2.43
     strategy:
       fail-fast: false
       matrix:
