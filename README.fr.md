@@ -125,10 +125,10 @@ make windows PROTOCOL=118    # 1.3, même nom
 
 ### Windows (sous Windows même, avec MSYS2)
 
-Installez [MSYS2](https://www.msys2.org/) puis, depuis son terminal, son compilateur MinGW-w64 32 bits : `pacman -S mingw-w64-i686-gcc mingw-w64-i686-make`. Compilez ensuite depuis `cmd`, et non depuis le terminal MSYS2, avec seulement ce compilateur et Windows dans le `PATH` :
+Installez [MSYS2](https://www.msys2.org/) puis, depuis son terminal, son compilateur MinGW-w64 32 bits : `pacman -S mingw-w64-i686-gcc mingw-w64-x86_64-make`. Compilez ensuite depuis `cmd`, et non depuis le terminal MSYS2, avec seulement ses dossiers MinGW (celui de 32 bits d'abord : MSYS2 ne compile plus `make` qu'en 64 bits) et Windows dans le `PATH` :
 
 ```bat
-set PATH=%SystemDrive%\msys64\mingw32\bin;%SystemRoot%\system32;%SystemRoot%
+set PATH=%SystemDrive%\msys64\mingw32\bin;%SystemDrive%\msys64\mingw64\bin;%SystemRoot%\system32;%SystemRoot%
 mingw32-make                 :: 1.0 -> bin\cod2rev_win32.exe
 mingw32-make PROTOCOL=118    :: 1.3, même nom
 ```
