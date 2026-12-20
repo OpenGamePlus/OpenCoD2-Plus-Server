@@ -5,6 +5,12 @@ rewritten, at most three bullets each. It records why work mattered, what was
 rejected and what is left open; for what changed in detail see
 [../CHANGES.md](../CHANGES.md) and `git log`.
 
+## 2026-12-20 — v1.0.0-rc3 released
+
+- Third release candidate, the first with the 64-bit Linux 1.3 Plus server (with `plus.cfg`), since the OpenCoD2-Plus client is published; seven archives packed by hand from the `master` CI run at `73ee314`, the same `src/` as the tag (`b0d0466`, which adds only `plus.cfg`). The x64 1.0, 1.3 and Plus binaries and the x86 1.3 one passed the smoke test; uploaded checksums verified.
+- CI: `ubuntu-latest` moved to glibc 2.43 (new `sqrtf`, `atan2f`, `asinf`, `acosf` versions), which would have kept the binaries off Debian 13 and Ubuntu 24.04; the Linux jobs are pinned to `ubuntu-24.04` (GLIBC_2.38, as rc2). MSYS2 dropped `mingw-w64-i686-make`: the native Windows job and the README use the 64-bit `mingw32-make` with the i686 gcc.
+- `.gitignore`'s `*.cfg` had kept `scripts/plus.cfg` out of git since it was written; it is tracked now. Packing is still by hand.
+
 ## 2026-11-28 — audit of src/server, src/game, src/libcod
 
 - Three read-only passes, each finding checked in the code before a fix. No remote packet reaches an overrun in `src/server`; the fixes are for script arguments (`getSubStr`'s 1024th byte, `getArrayKeys` on non-arrays, `spectatorclient` past `sv_maxclients`, `openfile`/`fgetarg` reusing a freed buffer), `json_load_async`'s `Com_Printf` from its worker, rcon replies that lost a character a packet, and `wwwdl` from a player in the game. `script_vm_test.py` covers the script ones: on the previous build its mod died in `getArrayKeys`.
