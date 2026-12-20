@@ -36,6 +36,7 @@
 *.iwd
 *.dm_1
 *.cfg
+!scripts/plus.cfg
 
 bin/**
 main/**
