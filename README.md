@@ -90,7 +90,7 @@ Both start on port `28960` with the map `mp_toujane`. If the game also runs on t
 
 - **One match for 1.0 and 1.3:** start the 1.0 build with `+set net_altPort 28961` and it answers on a second port as 1.3, with its own heartbeats, so the same match is listed for both versions. Real 1.0 and 1.3 clients have played one match together this way. Run it on the 1.0 game files, without `iw_15.iwd`, whose scripts and menus 1.0 clients lack.
 - **CoD2x:** [CoD2x](https://github.com/callofduty2x/CoD2x) 1.4 clients connect with protocol 118, and their browser only lists servers that report protocol 118 or 120, so they see the 1.3 build and the `net_altPort` of the 1.0 build. A CoD2x client has played on both.
-- **CoD2 1.3 Plus** is for a client that cannot be distributed yet, so a public Plus server has to wait for it. Its protocol is in [docs/architecture/plus-protocol.md](docs/architecture/plus-protocol.md).
+- **CoD2 1.3 Plus** is for the [OpenCoD2-Plus](https://github.com/OpenGamePlus/OpenCoD2-Plus/releases) client, published since its v0.1.0; from `v1.0.0-rc3` the Releases page has a 64-bit Linux Plus server. Its protocol is in [docs/architecture/plus-protocol.md](docs/architecture/plus-protocol.md).
 
 ## For contributors
 

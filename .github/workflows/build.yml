@@ -139,7 +139,7 @@ jobs:
         uses: msys2/setup-msys2@v2
         with:
           msystem: MINGW32
-          update: false
+          update: true  # the bundled package database no longer lists mingw-w64-i686-make
           install: mingw-w64-i686-gcc mingw-w64-i686-make
       - name: Build from cmd
         shell: cmd
