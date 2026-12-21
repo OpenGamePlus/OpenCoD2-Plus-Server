@@ -19,7 +19,7 @@
 // proof is in plusid.hpp, the server's side (which address a signature may
 // name, the dvars, the ID of each client) here.
 
-#define PLUSID_NOTICE "This server requires a Plus ID: play with the OpenCoD2-Plus client, https://github.com/JotaJazz/OpenCoD2-Plus/releases"
+#define PLUSID_NOTICE "This server requires a Plus ID: play with the OpenCoD2-Plus client, https://github.com/OpenGamePlus/OpenCoD2-Plus/releases"
 
 static dvar_t *sv_publicAddress;
 static dvar_t *sv_requirePlusId;
