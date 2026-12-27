@@ -12,8 +12,9 @@ This page covers what a contributor needs on top.
 | `make ARCH=x86` | Linux 32-bit ([ADR 0010](../architecture/adr/0010-64-bit-default-on-linux.md)); combines with `PROTOCOL=118` → same name in `bin/` |
 | `make ARCH=arm64` | Linux aarch64, experimental ([ADR 0013](../architecture/adr/0013-arm64-linux-build.md)), built natively on the ARM host → same name in `bin/` |
 | `make PLUS=1` | CoD2 1.3 Plus: the 1.3 build with `COD2_PLUS`, only for the Plus client ([ADR 0015](../architecture/adr/0015-plus-as-a-build-variant.md)); combines with `ARCH` and `windows` → same name in `bin/` |
-| `make windows` | MinGW cross-build → `bin/cod2rev_win32.exe` (`PROTOCOL=118` for 1.3) |
-| `mingw32-make` on Windows | Native build from `cmd` with the 32-bit MinGW-w64 of MSYS2 (`pacman -S mingw-w64-i686-gcc mingw-w64-i686-make`, its `mingw32\bin` first in `PATH`) → `bin\cod2rev_win32.exe`; `PROTOCOL=118` for 1.3 |
+| `make windows` | 64-bit MinGW cross-build → `bin/cod2rev_win64.exe` (`PROTOCOL=118` for 1.3) |
+| `make ARCH=x86 windows` | 32-bit MinGW cross-build → `bin/cod2rev_win32.exe` ([ADR 0020](../architecture/adr/0020-64-bit-default-on-windows.md)) |
+| `mingw32-make` on Windows | Native build from `cmd` with the 64-bit MinGW-w64 of MSYS2 (`pacman -S mingw-w64-x86_64-gcc mingw-w64-x86_64-make`, its `mingw64\bin` first in `PATH`) → `bin\cod2rev_win64.exe`; `PROTOCOL=118` for 1.3 |
 | `make BIN_DIR=<folder>` | Same build into another folder, to keep 1.0 and 1.3 side by side |
 | `make clean` | Removes the binary and the objects |
 
@@ -22,8 +23,9 @@ This page covers what a contributor needs on top.
   the binary name in `bin/` is shared.
 - The 32-bit Linux build needs `gcc-multilib` and `g++-multilib`, the
   64-bit one only the usual `gcc`/`g++`; Windows needs the posix
-  thread variant of MinGW-w64 (`i686-w64-mingw32-gcc-posix`; Debian/Ubuntu
-  package `gcc-mingw-w64-i686-posix`).
+  thread variant of MinGW-w64 (`x86_64-w64-mingw32-gcc-posix`; Debian/Ubuntu
+  packages `gcc-mingw-w64-x86-64-posix` and `g++-mingw-w64-x86-64-posix`, or
+  `i686` in place of `x86-64` for `ARCH=x86`).
 - `-D LIBCOD` and the `LIBCOD_COMPILE_*` switches are on by default (see the
   README's Makefile options). Code differs between `#ifdef LIBCOD` and the
   stock path, and between `PROTOCOL_VERSION` 115 and 118: check both sides of
@@ -44,12 +46,12 @@ This page covers what a contributor needs on top.
 1. `make`, `make PROTOCOL=118` and `make PLUS=1`; `make ARCH=x86` for changes
    that touch pointers, sizes or the Makefile. Read both sides of
    `#ifdef COD2_PLUS`.
-2. `make windows`.
+2. `make windows`; `make ARCH=x86 windows` for changes under `src/win32`.
 3. The smoke test for 1.0, 1.3 and 1.3 Plus ([testing.md](testing.md)).
 4. For memory-sensitive changes, an ASan run with bots.
 
-CI (`.github/workflows/build.yml`) builds the seven variants (Linux 32 and
-64-bit, Windows, each for 1.0 and 1.3, and 1.3 Plus on Linux 64-bit), and
+CI (`.github/workflows/build.yml`) builds the nine variants (Linux and Windows,
+32 and 64-bit, each for 1.0 and 1.3, and 1.3 Plus on Linux 64-bit), and
 1.0 and 1.3 natively on Windows from `cmd` (not published), on pushes
 to `master` and `dev` and on pull requests that change `src/`, the `Makefile` or the
 workflow, and on a manual run (`workflow_dispatch`).

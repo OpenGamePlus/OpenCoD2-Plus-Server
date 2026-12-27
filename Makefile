@@ -17,12 +17,8 @@ override PROTOCOL=118
 else ifneq ($(PLUS),0)
 $(error PLUS must be 0 or 1)
 endif
-# CPU architecture: x64 (64-bit) or x86 (32-bit). Windows is 32-bit only.
-ifeq ($(OS),Windows_NT)
-ARCH=x86
-else
+# CPU architecture: x64 (64-bit), x86 (32-bit) or, on Linux, arm64.
 ARCH=x64
-endif
 
 CFLAGS=-fno-pie -O1 -fno-omit-frame-pointer -DNDEBUG -Wformat -DPROTOCOL_VERSION=$(PROTOCOL) -MMD -MP
 ifeq ($(PLUS),1)
@@ -45,8 +41,9 @@ CFLAGS+=-fstack-protector-strong -D_FORTIFY_SOURCE=2 -fno-strict-aliasing -fwrap
 CFLAGS+=-Wno-unused-result
 
 ifeq ($(OS),Windows_NT)
-ifneq ($(ARCH),x86)
-$(error The Windows build is 32-bit only)
+# The compiler decides here: a MinGW-w64 builds for one architecture only.
+ifeq ($(filter x86 x64,$(ARCH)),)
+$(error The Windows build must be x64 or x86)
 endif
 LLIBS=-static -mwindows -lstdc++ -lws2_32 -lwinmm
 else
@@ -73,7 +70,11 @@ endif
 
 # Setup binary names.
 ifeq ($(OS),Windows_NT)
+ifeq ($(ARCH),x86)
 BIN_NAME=cod2rev_win32
+else
+BIN_NAME=cod2rev_win64
+endif
 BIN_EXT=.exe
 else
 BIN_NAME=cod2rev_lnxded
@@ -342,9 +343,15 @@ endif
 
 
 # Cross-compile the Windows binary from Linux with MinGW-w64.
+ifeq ($(ARCH),x86)
 MINGW_PREFIX=i686-w64-mingw32
+WINDOWS_NAME=cod2rev_win32
+else
+MINGW_PREFIX=x86_64-w64-mingw32
+WINDOWS_NAME=cod2rev_win64
+endif
 windows:
-	$(MAKE) OS=Windows_NT CROSS=1 CC=$(MINGW_PREFIX)-gcc-posix WINDRES=$(MINGW_PREFIX)-windres $(BIN_DIR)/cod2rev_win32.exe
+	$(MAKE) OS=Windows_NT CROSS=1 CC=$(MINGW_PREFIX)-gcc-posix WINDRES=$(MINGW_PREFIX)-windres $(BIN_DIR)/$(WINDOWS_NAME).exe
 
 .PHONY: cod2rev mkdir clean windows
 

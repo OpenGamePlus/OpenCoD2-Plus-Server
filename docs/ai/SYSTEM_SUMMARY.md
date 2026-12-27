@@ -12,7 +12,7 @@ scripts/                 launchers, systemd unit, cfg generator, plus.cfg, bots 
   linux/                 iniciar_cod2rev.sh, cod2rev@.service
   windows/               iniciar_cod2rev.bat
 docs/                    this documentation, CHANGES.md
-.github/workflows/       build.yml (10 jobs: 5 Linux with 1.3 Plus, 1 MySQL, 2 Windows cross, 2 Windows native)
+.github/workflows/       build.yml (12 jobs: 5 Linux with 1.3 Plus, 1 MySQL, 4 Windows cross, 2 Windows native)
 Makefile                 all builds
 README*.md               user README in 6 languages
 AGENTS.md                agent entry point
@@ -29,7 +29,8 @@ run_bin.sh               runs bin/ from the repository (upstream's)
 | `bin/cod2rev_lnxded` (64-bit, CoD2 1.3 Plus) | `make PLUS=1` | the Plus client (protocol 118 with `plus\\123`) |
 | `bin/cod2rev_lnxded` (32-bit) | `make ARCH=x86` (with or without `PROTOCOL=118`) | as the 64-bit build of the same version |
 | `bin/cod2rev_lnxded` (aarch64, experimental) | `make ARCH=arm64` on the ARM host | as the 64-bit build of the same version |
-| `bin/cod2rev_win32.exe` | `make windows` / `PROTOCOL=118` | as the Linux build of the same version |
+| `bin/cod2rev_win64.exe` (64-bit) | `make windows` / `PROTOCOL=118` | as the Linux build of the same version |
+| `bin/cod2rev_win32.exe` (32-bit) | `make ARCH=x86 windows` / `PROTOCOL=118` | as the Linux build of the same version |
 
 ## State per subsystem
 
@@ -47,7 +48,7 @@ run_bin.sh               runs bin/ from the repository (upstream's)
 | CoD2 1.3 Plus | `make PLUS=1` ([ADR 0015](../architecture/adr/0015-plus-as-a-build-variant.md)): only the Plus client, Plus version 123, which scripts read from the read-only `sv_plus`; handshake, snapshot offset and zPAM's gameplay rules done, a real match at 40 Hz left ([plus-protocol.md](../architecture/plus-protocol.md#milestones)); the OpenCoD2-Plus client is published (v0.1.0, 2026-12-20) |
 | arm64 | `make ARCH=arm64`, experimental ([ADR 0013](../architecture/adr/0013-arm64-linux-build.md)): smoke and bots pass on a Raspberry Pi 5; not built by CI |
 | Listen server | `LISTEN_SERVER` builds the server into a client, for the maintainer's client project; off in this repo's builds |
-| Windows build | MinGW, static, threads through a stdcall wrapper |
+| Windows build | MinGW, static, 64-bit by default ([ADR 0020](../architecture/adr/0020-64-bit-default-on-windows.md)), threads through a stdcall wrapper |
 | Deployment | Launchers (LAN/internet mode, port 28960), `scripts/linux/cod2rev@.service` |
 | Branches and releases | Work goes on `dev`, which reaches `master` for a release; `v1.0.0-rc3` (pre-release, 2026-12-20) has the six stock CI binaries and the 64-bit Linux 1.3 Plus one, each with `LICENSE`, the example cfg and the launcher (and the systemd unit on Linux; `plus.cfg` with the Plus one); arm64 is build-from-source |
 | Docs | This layer plus `scripts/check_docs.py` (2026-10-22) |

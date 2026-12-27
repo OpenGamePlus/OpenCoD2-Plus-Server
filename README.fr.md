@@ -64,7 +64,7 @@ Le protocole, ses mesures et la part du serveur dans chaque règle sont dans [do
 
 Des versions prêtes à l'emploi sont disponibles sur la page [**Releases**](https://github.com/JotaJazz/OpenCoD2-Plus-Server/releases), à partir de la version candidate `v1.0.0-rc1` ; vous pouvez aussi compiler le serveur (voir [Compilation](#compilation)). Copiez-le dans votre dossier de Call of Duty 2, à côté de `main`, avec un `server.cfg` dans `main` ([`scripts/server.cfg.example`](scripts/server.cfg.example) est un bon point de départ).
 
-**Windows :** copiez `cod2rev_win32.exe` et [`scripts/windows/iniciar_cod2rev.bat`](scripts/windows/iniciar_cod2rev.bat), puis lancez :
+**Windows :** copiez `cod2rev_win64.exe` et [`scripts/windows/iniciar_cod2rev.bat`](scripts/windows/iniciar_cod2rev.bat), puis lancez :
 
 ```bat
 iniciar_cod2rev.bat            :: réseau local ou IP directe
@@ -116,20 +116,21 @@ La compilation 32 bits sur un système 64 bits demande la prise en charge 32 bit
 
 ### Windows (compilation croisée depuis Linux avec MinGW)
 
-Nécessite le compilateur MinGW-w64 32 bits avec les threads POSIX (sous Debian et Ubuntu, `gcc-mingw-w64-i686-posix` et `g++-mingw-w64-i686-posix`) :
+Nécessite le compilateur MinGW-w64 64 bits avec les threads POSIX (sous Debian et Ubuntu, `gcc-mingw-w64-x86-64-posix` et `g++-mingw-w64-x86-64-posix`) :
 
 ```bash
-make windows                 # 1.0 -> bin/cod2rev_win32.exe
+make windows                 # 1.0 -> bin/cod2rev_win64.exe
+make ARCH=x86 windows        # 32 bits -> bin/cod2rev_win32.exe
 make windows PROTOCOL=118    # 1.3, même nom
 ```
 
 ### Windows (sous Windows même, avec MSYS2)
 
-Installez [MSYS2](https://www.msys2.org/) puis, depuis son terminal, son compilateur MinGW-w64 32 bits : `pacman -S mingw-w64-i686-gcc mingw-w64-x86_64-make`. Compilez ensuite depuis `cmd`, et non depuis le terminal MSYS2, avec seulement ses dossiers MinGW (celui de 32 bits d'abord : MSYS2 ne compile plus `make` qu'en 64 bits) et Windows dans le `PATH` :
+Installez [MSYS2](https://www.msys2.org/) puis, depuis son terminal, son compilateur MinGW-w64 64 bits : `pacman -S mingw-w64-x86_64-gcc mingw-w64-x86_64-make`. Compilez ensuite depuis `cmd`, et non depuis le terminal MSYS2, avec seulement son dossier MinGW et Windows dans le `PATH` :
 
 ```bat
-set PATH=%SystemDrive%\msys64\mingw32\bin;%SystemDrive%\msys64\mingw64\bin;%SystemRoot%\system32;%SystemRoot%
-mingw32-make                 :: 1.0 -> bin\cod2rev_win32.exe
+set PATH=%SystemDrive%\msys64\mingw64\bin;%SystemRoot%\system32;%SystemRoot%
+mingw32-make                 :: 1.0 -> bin\cod2rev_win64.exe
 mingw32-make PROTOCOL=118    :: 1.3, même nom
 ```
 
@@ -144,7 +145,7 @@ Chaque push sur `master` ou `dev` qui modifie le code compile la 1.0 et la 1.3 p
 | --- | --- | --- |
 | `PROTOCOL` | `115` | `115` compile la 1.0, `118` compile la 1.3. |
 | `PLUS` | `0` | `1` compile CoD2 1.3 Plus, réservé au client Plus. |
-| `ARCH` | `x64` | `x86` pour Linux 32 bits, `arm64` pour ARM 64 bits. Windows est toujours en 32 bits. |
+| `ARCH` | `x64` | `x86` pour Linux ou Windows 32 bits, `arm64` pour ARM 64 bits (Linux seulement). |
 | `WITH_LIBCOD` | `true` | Inclut les extensions de script de libcod (bots, joueurs, entités, armes, utilitaires, etc.). |
 | `WITH_SQLITE` | `true` | Fonctions de script pour SQLite. |
 | `WITH_MYSQL` | `false` | Fonctions de script pour MySQL. Nécessite la bibliothèque cliente MySQL ou MariaDB. |

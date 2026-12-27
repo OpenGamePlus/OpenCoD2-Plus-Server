@@ -93,7 +93,7 @@ jobs:
           make -j"$(nproc)" WITH_MYSQL=true
 
   windows:
-    name: Windows (MinGW cross-build), CoD2 ${{ matrix.version }}
+    name: Windows (${{ matrix.bits }}-bit, MinGW cross-build), CoD2 ${{ matrix.version }}
     runs-on: ubuntu-24.04  # its glibc 2.39 keeps the binaries at GLIBC_2.38; ubuntu-latest needs 2.43
     strategy:
       fail-fast: false
@@ -101,22 +101,38 @@ jobs:
         include:
           - version: "1.0"
             protocol: 115
+            arch: x64
+            bits: 64
+            mingw: x86-64
           - version: "1.3"
             protocol: 118
+            arch: x64
+            bits: 64
+            mingw: x86-64
+          - version: "1.0"
+            protocol: 115
+            arch: x86
+            bits: 32
+            mingw: i686
+          - version: "1.3"
+            protocol: 118
+            arch: x86
+            bits: 32
+            mingw: i686
     steps:
       - uses: actions/checkout@v7
       - name: Install MinGW-w64
         run: |
           sudo apt-get update
-          sudo apt-get install -y gcc-mingw-w64-i686-posix g++-mingw-w64-i686-posix binutils-mingw-w64-i686
+          sudo apt-get install -y gcc-mingw-w64-${{ matrix.mingw }}-posix g++-mingw-w64-${{ matrix.mingw }}-posix binutils-mingw-w64-${{ matrix.mingw }}
       - name: Build
         run: |
-          make -j"$(nproc)" PROTOCOL=${{ matrix.protocol }} windows
+          make -j"$(nproc)" PROTOCOL=${{ matrix.protocol }} ARCH=${{ matrix.arch }} windows
       - uses: actions/upload-artifact@v7
         with:
-          name: cod2rev_win32-${{ matrix.version }}
+          name: cod2rev_win${{ matrix.bits }}-${{ matrix.version }}
           path: |
-            bin/cod2rev_win32.exe
+            bin/cod2rev_win${{ matrix.bits }}.exe
             scripts/windows/iniciar_cod2rev.bat
           if-no-files-found: error
 
@@ -138,13 +154,12 @@ jobs:
       - id: msys2
         uses: msys2/setup-msys2@v2
         with:
-          msystem: MINGW32
+          msystem: MINGW64
           update: false
-          # MSYS2 no longer builds make for 32-bit; the 64-bit mingw32-make drives the i686 gcc
-          install: mingw-w64-i686-gcc mingw-w64-x86_64-make
+          install: mingw-w64-x86_64-gcc mingw-w64-x86_64-make
       - name: Build from cmd
         shell: cmd
         run: |
-          set "PATH=${{ steps.msys2.outputs.msys2-location }}\mingw32\bin;${{ steps.msys2.outputs.msys2-location }}\mingw64\bin;%SystemRoot%\system32;%SystemRoot%"
+          set "PATH=${{ steps.msys2.outputs.msys2-location }}\mingw64\bin;%SystemRoot%\system32;%SystemRoot%"
           mingw32-make -j%NUMBER_OF_PROCESSORS% PROTOCOL=${{ matrix.protocol }}
-          if not exist bin\cod2rev_win32.exe exit /b 1
+          if not exist bin\cod2rev_win64.exe exit /b 1

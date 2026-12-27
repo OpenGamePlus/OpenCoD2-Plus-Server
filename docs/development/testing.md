@@ -61,6 +61,11 @@ The bots tests also accept the ASan binary with `--binary`.
 - A game client on Windows playing on a server inside WSL2 (NAT networking)
   skips steps now and then while walking; the same build run natively on
   Windows plays smoothly. Use the Windows build for play tests by hand.
+- The test scripts also run on Windows with its own Python and an `.exe` as
+  `--binary` (`http_test.py` needs `openssl` in `PATH`). Checks that need a Unix
+  signal (`SIGTERM`, `SIGSEGV`) or read the server's standard output fail there,
+  on the 32 and the 64-bit server alike: `quit` and `crash` by rcon cover the
+  first ones.
 - `+set x ""` on the Linux command line must reach the server (fixed in
   `src/unix/unix_main.cpp`; the smoke test checks it with `sv_master2`).
 - Bullet tests: antilag rewinds targets to recorded positions; wait about

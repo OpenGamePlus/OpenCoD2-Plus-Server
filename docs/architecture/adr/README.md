@@ -26,6 +26,7 @@ folder existed, with the date the decision was made.
 | [0017](0017-sse2-math.md) | Float math on SSE2, not x87 | Accepted |
 | [0018](0018-signed-challenges.md) | Signed challenges, and a stateless mode for floods | Accepted |
 | [0019](0019-plus-id.md) | A player identity proven by a signature, not by hardware | Accepted |
+| [0020](0020-64-bit-default-on-windows.md) | 64-bit is the default Windows build | Accepted |
 
 ## Template
 

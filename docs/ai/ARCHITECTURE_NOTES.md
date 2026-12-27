@@ -36,4 +36,4 @@ Normative summary. Details: [../architecture/boundaries.md](../architecture/boun
 | READMEs summarize, CHANGES.md details; README front page | [0005](../architecture/adr/0005-readme-and-changes.md), [0007](../architecture/adr/0007-readme-front-page.md) |
 | Documentation as a continuity system | [0006](../architecture/adr/0006-ai-documentation-layer.md) |
 | Unsafe libcod builtins off unless `sv_libcodUnsafe` | [0008](../architecture/adr/0008-unsafe-builtins-behind-a-dvar.md) |
-| Linux builds 64-bit by default, `ARCH=x86` for 32-bit; Windows 32-bit | [0010](../architecture/adr/0010-64-bit-default-on-linux.md) |
+| Linux and Windows build 64-bit by default, `ARCH=x86` for 32-bit | [0010](../architecture/adr/0010-64-bit-default-on-linux.md), [0020](../architecture/adr/0020-64-bit-default-on-windows.md) |

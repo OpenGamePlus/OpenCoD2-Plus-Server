@@ -64,7 +64,7 @@ set sv_wwwBaseURL auto
 
 Готовые к запуску сборки находятся на странице [**Releases**](https://github.com/JotaJazz/OpenCoD2-Plus-Server/releases), начиная с кандидата в релизы `v1.0.0-rc1`; сервер можно собрать и самостоятельно (см. [Сборка](#сборка)). Скопируйте его в папку Call of Duty 2, рядом с `main`, а в `main` положите `server.cfg` ([`scripts/server.cfg.example`](scripts/server.cfg.example) — хорошая отправная точка).
 
-**Windows:** скопируйте `cod2rev_win32.exe` и [`scripts/windows/iniciar_cod2rev.bat`](scripts/windows/iniciar_cod2rev.bat), затем запустите:
+**Windows:** скопируйте `cod2rev_win64.exe` и [`scripts/windows/iniciar_cod2rev.bat`](scripts/windows/iniciar_cod2rev.bat), затем запустите:
 
 ```bat
 iniciar_cod2rev.bat            :: локальная сеть или прямой IP
@@ -116,20 +116,21 @@ make ARCH=arm64      # 64-битный ARM (экспериментально), �
 
 ### Windows (кросс-компиляция из Linux с помощью MinGW)
 
-Нужен 32-битный компилятор MinGW-w64 с потоками POSIX (в Debian и Ubuntu это пакеты `gcc-mingw-w64-i686-posix` и `g++-mingw-w64-i686-posix`):
+Нужен 64-битный компилятор MinGW-w64 с потоками POSIX (в Debian и Ubuntu это пакеты `gcc-mingw-w64-x86-64-posix` и `g++-mingw-w64-x86-64-posix`):
 
 ```bash
-make windows                 # 1.0 -> bin/cod2rev_win32.exe
+make windows                 # 1.0 -> bin/cod2rev_win64.exe
+make ARCH=x86 windows        # 32 бита -> bin/cod2rev_win32.exe
 make windows PROTOCOL=118    # 1.3, то же имя
 ```
 
 ### Windows (прямо в Windows, с MSYS2)
 
-Установите [MSYS2](https://www.msys2.org/), а в его консоли — 32-битный компилятор MinGW-w64: `pacman -S mingw-w64-i686-gcc mingw-w64-x86_64-make`. Затем собирайте из `cmd`, а не из консоли MSYS2, оставив в `PATH` только его папки MinGW (сначала 32-битную: MSYS2 теперь собирает `make` только для 64 бит) и Windows:
+Установите [MSYS2](https://www.msys2.org/), а в его консоли — 64-битный компилятор MinGW-w64: `pacman -S mingw-w64-x86_64-gcc mingw-w64-x86_64-make`. Затем собирайте из `cmd`, а не из консоли MSYS2, оставив в `PATH` только его папку MinGW и Windows:
 
 ```bat
-set PATH=%SystemDrive%\msys64\mingw32\bin;%SystemDrive%\msys64\mingw64\bin;%SystemRoot%\system32;%SystemRoot%
-mingw32-make                 :: 1.0 -> bin\cod2rev_win32.exe
+set PATH=%SystemDrive%\msys64\mingw64\bin;%SystemRoot%\system32;%SystemRoot%
+mingw32-make                 :: 1.0 -> bin\cod2rev_win64.exe
 mingw32-make PROTOCOL=118    :: 1.3, то же имя
 ```
 
@@ -144,7 +145,7 @@ mingw32-make PROTOCOL=118    :: 1.3, то же имя
 | --- | --- | --- |
 | `PROTOCOL` | `115` | `115` собирает 1.0, `118` собирает 1.3. |
 | `PLUS` | `0` | `1` собирает CoD2 1.3 Plus, только для клиента Plus. |
-| `ARCH` | `x64` | `x86` для 32-битного Linux, `arm64` для 64-битного ARM. Windows всегда 32-битный. |
+| `ARCH` | `x64` | `x86` для 32-битного Linux или Windows, `arm64` для 64-битного ARM (только Linux). |
 | `WITH_LIBCOD` | `true` | Включает скриптовые расширения libcod (боты, игроки, сущности, оружие, утилиты и т. д.). |
 | `WITH_SQLITE` | `true` | Скриптовые функции для SQLite. |
 | `WITH_MYSQL` | `false` | Скриптовые функции для MySQL. Требуется клиентская библиотека MySQL или MariaDB. |

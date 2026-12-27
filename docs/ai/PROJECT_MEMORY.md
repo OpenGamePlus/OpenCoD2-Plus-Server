@@ -5,6 +5,12 @@ rewritten, at most three bullets each. It records why work mattered, what was
 rejected and what is left open; for what changed in detail see
 [../CHANGES.md](../CHANGES.md) and `git log`.
 
+## 2026-12-27 — 64-bit by default on Windows
+
+- First 64-bit Windows server run here ([ADR 0020](../architecture/adr/0020-64-bit-default-on-windows.md)): the script VM needed nothing more; only the Makefile, the crash handler (pointers cut to 32 bits, and no `rbp` chain on Windows x64) and the launcher changed. WSL runs an `.exe` directly, so the test scripts run on Windows' own Python against it; before this, the Windows builds were only compiled.
+- Those runs found a bug as old as the Windows build, in 32-bit too: `recvfrom` returns `WSAECONNRESET` once for each packet sent to a closed port and `Sys_GetPacket` gave up the frame at each one, so a dozen vanished clients starved the socket. `SIO_UDP_CONNRESET` would turn the errors off, but the project uses Winsock 1, which lacks `WSAIoctl`; reading past them needs no new header.
+- Not run: the native MSYS2 build of the 64-bit server (only CI has it) and a play test with real clients.
+
 ## 2026-12-27 — JSON checked against the string pool, and counts too
 
 - `json_push_doc` puts a document's strings in the pool before pushing anything, each once (the engine counts references in 16 bits), so the fixed 256 KB limit is gone; the async load is checked when the script takes the result, on the main thread.

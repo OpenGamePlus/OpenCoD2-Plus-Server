@@ -703,18 +703,18 @@ static char sys_crashLogPath[MAX_OSPATH] = "crash.log";
 Sys_CrashAddress
 
 Prints an address as if the exe were loaded at its preferred base, so that
-"addr2line -f -e cod2rev_win32.exe <address>" resolves it.
+"addr2line -f -e cod2rev_win64.exe <address>" resolves it.
 ==================
 */
-static void Sys_CrashAddress( FILE *f, DWORD address )
+static void Sys_CrashAddress( FILE *f, DWORD_PTR address )
 {
-	DWORD base = (DWORD)GetModuleHandle( NULL );
+	DWORD_PTR base = (DWORD_PTR)GetModuleHandle( NULL );
 	const IMAGE_NT_HEADERS *nt = (const IMAGE_NT_HEADERS *)( base + ( (const IMAGE_DOS_HEADER *)base )->e_lfanew );
 
 	if ( address >= base && address - base < nt->OptionalHeader.SizeOfImage )
-		fprintf( f, " 0x%08lx", address - base + nt->OptionalHeader.ImageBase );
+		fprintf( f, " 0x%08llx", (unsigned long long)( address - base + nt->OptionalHeader.ImageBase ) );
 	else
-		fprintf( f, " (0x%08lx)", address );
+		fprintf( f, " (0x%08llx)", (unsigned long long)address );
 }
 
 /*
@@ -753,8 +753,8 @@ static LONG WINAPI Sys_CrashHandler( EXCEPTION_POINTERS *info )
 
 		if ( rec->ExceptionCode == EXCEPTION_ACCESS_VIOLATION && rec->NumberParameters >= 2 )
 		{
-			fprintf( f, "%s of address 0x%08lx\n", rec->ExceptionInformation[0] == 8 ? "execute" :
-			         rec->ExceptionInformation[0] ? "write" : "read", rec->ExceptionInformation[1] );
+			fprintf( f, "%s of address 0x%08llx\n", rec->ExceptionInformation[0] == 8 ? "execute" :
+			         rec->ExceptionInformation[0] ? "write" : "read", (unsigned long long)rec->ExceptionInformation[1] );
 		}
 
 		fprintf( f, "addresses:" );
@@ -775,8 +775,39 @@ static LONG WINAPI Sys_CrashHandler( EXCEPTION_POINTERS *info )
 
 			frame = ( (DWORD *)frame )[0];
 		}
+#elif defined __x86_64__ || defined _M_X64
+		// rbp does not link the callers on Windows x64; the unwind tables do
+		CONTEXT ctx = *info->ContextRecord;
+		int j;
+
+		Sys_CrashAddress( f, ctx.Rip );
+
+		for ( j = 0; j < 32; j++ )
+		{
+			DWORD64 base, frame;
+			void *data;
+			RUNTIME_FUNCTION *function = RtlLookupFunctionEntry( ctx.Rip, &base, NULL );
+
+			if ( function )
+			{
+				RtlVirtualUnwind( UNW_FLAG_NHANDLER, base, ctx.Rip, function, &ctx, &data, &frame, NULL );
+			}
+			else // a function without a frame, or a call to a bad address
+			{
+				if ( IsBadReadPtr( (void *)ctx.Rsp, 8 ) )
+					break;
+
+				ctx.Rip = *(DWORD64 *)ctx.Rsp;
+				ctx.Rsp += 8;
+			}
+
+			if ( !ctx.Rip )
+				break;
+
+			Sys_CrashAddress( f, ctx.Rip );
+		}
 #else
-		Sys_CrashAddress( f, (DWORD)rec->ExceptionAddress );
+		Sys_CrashAddress( f, (DWORD_PTR)rec->ExceptionAddress );
 #endif
 		fprintf( f, "\n" );
 		fflush( f );

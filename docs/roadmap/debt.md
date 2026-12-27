@@ -45,7 +45,6 @@ None open. R1 became a known gap; R2–R5 were fixed on 2026-10-24
 | Stats mod (kills with positions into SQLite) | Compatible with Lonsofore/CoD2MapStats |
 | MySQL on Windows | The Makefile's Windows branch names a `libmysql.lib` that is not vendored; the 64-bit Linux build works ([../development/building.md](../development/building.md#mysql)) |
 | soundalias functions | See [ADR 0003](../architecture/adr/0003-zk-libcod-names.md) |
-| Windows x64 build | Windows is LLP64 (`long` stays 32-bit) and upstream's script VM assumed LP64. The bytecode slots that hold a pointer (calls to functions compiled later, the switch table, animation references) and the negated stack indexes were fixed for OpenCoD2-Plus's 64-bit Windows client (`f33a05e`, `72c9f3e`); slots that hold numbers stay `unsigned long` on both sides. GSC int64 values and the end of a switch's case table followed on 2026-11-28 (`intptr_t`, `OP_endswitch`). Left: the Makefile has no Windows x64 target and no 64-bit Windows server has run here. The 32-bit `.exe` runs on 64-bit Windows. Needs `gcc-mingw-w64-x86-64-posix` ([ADR 0009](../architecture/adr/0009-linux-64-bit-build.md)) |
 
 ## Accepted simplifications
 

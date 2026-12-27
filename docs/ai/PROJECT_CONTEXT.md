@@ -37,14 +37,14 @@ server mods.
 
 ## Stack
 
-C++ (C-style, Quake 3 code base), x86-64 by default on Linux, 32-bit x86 as an option and on Windows, GNU Make,
+C++ (C-style, Quake 3 code base), x86-64 by default, 32-bit x86 as an option, GNU Make,
 MinGW-w64 for Windows; GSC for the bots mod; Python 3 (standard library) for
 tools and tests; GitHub Actions for builds.
 
 ## Constraints
 
-- 64-bit is the Linux default and 32-bit the only Windows build; both keep
-  the same network formats ([ADR 0010](../architecture/adr/0010-64-bit-default-on-linux.md)).
+- 64-bit is the default on Linux and Windows; 32-bit builds keep the same
+  network formats ([ADR 0010](../architecture/adr/0010-64-bit-default-on-linux.md), [ADR 0020](../architecture/adr/0020-64-bit-default-on-windows.md)).
 - Fixed engine limits (`MAX_CLIENTS` 64, `MAX_GENTITIES` 1024) and wire formats.
 - Tests need a CoD2 install, which is not in the repository.
 - Protocol 119 (Game Pass) cannot be tested.

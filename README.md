@@ -64,7 +64,7 @@ The protocol, its measurements and the server's side of each rule are in [docs/a
 
 Ready-to-run builds are on the [**Releases**](https://github.com/JotaJazz/OpenCoD2-Plus-Server/releases) page, starting with the release candidate `v1.0.0-rc1`; you can also build the server yourself (see [Building](#building)). Copy it into your Call of Duty 2 folder, next to `main`, with a `server.cfg` in `main` ([`scripts/server.cfg.example`](scripts/server.cfg.example) is a good start).
 
-**Windows:** copy `cod2rev_win32.exe` and [`scripts/windows/iniciar_cod2rev.bat`](scripts/windows/iniciar_cod2rev.bat), then run:
+**Windows:** copy `cod2rev_win64.exe` and [`scripts/windows/iniciar_cod2rev.bat`](scripts/windows/iniciar_cod2rev.bat), then run:
 
 ```bat
 iniciar_cod2rev.bat            :: LAN or direct IP
@@ -116,20 +116,21 @@ The 32-bit build on a 64-bit system needs GCC's 32-bit support (on Debian and Ub
 
 ### Windows (cross-compiled from Linux with MinGW)
 
-Requires the 32-bit MinGW-w64 compiler with POSIX threads (on Debian and Ubuntu, `gcc-mingw-w64-i686-posix` and `g++-mingw-w64-i686-posix`):
+Requires the 64-bit MinGW-w64 compiler with POSIX threads (on Debian and Ubuntu, `gcc-mingw-w64-x86-64-posix` and `g++-mingw-w64-x86-64-posix`):
 
 ```bash
-make windows                 # 1.0 -> bin/cod2rev_win32.exe
+make windows                 # 1.0 -> bin/cod2rev_win64.exe
+make ARCH=x86 windows        # 32-bit -> bin/cod2rev_win32.exe
 make windows PROTOCOL=118    # 1.3, same name
 ```
 
 ### Windows (on Windows itself, with MSYS2)
 
-Install [MSYS2](https://www.msys2.org/) and, from its shell, its 32-bit MinGW-w64 compiler: `pacman -S mingw-w64-i686-gcc mingw-w64-x86_64-make`. Then build from `cmd`, not from the MSYS2 shell, with only its MinGW folders (the 32-bit one first: MSYS2 builds `make` only for 64-bit now) and Windows in `PATH`:
+Install [MSYS2](https://www.msys2.org/) and, from its shell, its 64-bit MinGW-w64 compiler: `pacman -S mingw-w64-x86_64-gcc mingw-w64-x86_64-make`. Then build from `cmd`, not from the MSYS2 shell, with only its MinGW folder and Windows in `PATH`:
 
 ```bat
-set PATH=%SystemDrive%\msys64\mingw32\bin;%SystemDrive%\msys64\mingw64\bin;%SystemRoot%\system32;%SystemRoot%
-mingw32-make                 :: 1.0 -> bin\cod2rev_win32.exe
+set PATH=%SystemDrive%\msys64\mingw64\bin;%SystemRoot%\system32;%SystemRoot%
+mingw32-make                 :: 1.0 -> bin\cod2rev_win64.exe
 mingw32-make PROTOCOL=118    :: 1.3, same name
 ```
 
@@ -144,7 +145,7 @@ Every push to `master` or `dev` that changes the code builds 1.0 and 1.3 for Lin
 | --- | --- | --- |
 | `PROTOCOL` | `115` | `115` builds 1.0, `118` builds 1.3. |
 | `PLUS` | `0` | `1` builds CoD2 1.3 Plus, only for the Plus client. |
-| `ARCH` | `x64` | `x86` for 32-bit Linux, `arm64` for 64-bit ARM. Windows is always 32-bit. |
+| `ARCH` | `x64` | `x86` for 32-bit Linux or Windows, `arm64` for 64-bit ARM (Linux only). |
 | `WITH_LIBCOD` | `true` | Includes the libcod script extensions (bots, players, entities, weapons, utilities, etc.). |
 | `WITH_SQLITE` | `true` | Script functions for SQLite. |
 | `WITH_MYSQL` | `false` | Script functions for MySQL. Requires the MySQL or MariaDB client library. |

@@ -1,6 +1,6 @@
 # 0010. 64-bit is the default Linux build
 
-- Status: Accepted; its x87 math superseded by [0017](0017-sse2-math.md)
+- Status: Accepted; its x87 math superseded by [0017](0017-sse2-math.md), its 32-bit Windows by [0020](0020-64-bit-default-on-windows.md)
 - Date: 2026-10-31
 
 ## Context

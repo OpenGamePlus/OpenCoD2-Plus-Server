@@ -19,4 +19,7 @@ if /i "%~1"=="internet" (
 	set MODE=2
 	set CRACKED=
 )
-start "" cod2rev_win32.exe +set dedicated %MODE% +set net_port %PORT% +set logfile 2 +set logfileRotate 5 %CRACKED% +exec %CFG% +map mp_toujane
+rem the 64-bit server, or the 32-bit one if only that is here
+set EXE=cod2rev_win64.exe
+if not exist %EXE% set EXE=cod2rev_win32.exe
+start "" %EXE% +set dedicated %MODE% +set net_port %PORT% +set logfile 2 +set logfileRotate 5 %CRACKED% +exec %CFG% +map mp_toujane
