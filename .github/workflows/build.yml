@@ -119,6 +119,13 @@ jobs:
             arch: x86
             bits: 32
             mingw: i686
+          - version: "1.3 Plus"
+            protocol: 118
+            arch: x64
+            bits: 64
+            mingw: x86-64
+            plus: 1
+            artifact: 1.3-plus
     steps:
       - uses: actions/checkout@v7
       - name: Install MinGW-w64
@@ -127,10 +134,10 @@ jobs:
           sudo apt-get install -y gcc-mingw-w64-${{ matrix.mingw }}-posix g++-mingw-w64-${{ matrix.mingw }}-posix binutils-mingw-w64-${{ matrix.mingw }}
       - name: Build
         run: |
-          make -j"$(nproc)" PROTOCOL=${{ matrix.protocol }} ARCH=${{ matrix.arch }} windows
+          make -j"$(nproc)" PROTOCOL=${{ matrix.protocol }} ARCH=${{ matrix.arch }} PLUS=${{ matrix.plus || 0 }} windows
       - uses: actions/upload-artifact@v7
         with:
-          name: cod2rev_win${{ matrix.bits }}-${{ matrix.version }}
+          name: cod2rev_win${{ matrix.bits }}-${{ matrix.artifact || matrix.version }}
           path: |
             bin/cod2rev_win${{ matrix.bits }}.exe
             scripts/windows/iniciar_cod2rev.bat

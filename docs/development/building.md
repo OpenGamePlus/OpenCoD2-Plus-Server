@@ -50,8 +50,8 @@ This page covers what a contributor needs on top.
 3. The smoke test for 1.0, 1.3 and 1.3 Plus ([testing.md](testing.md)).
 4. For memory-sensitive changes, an ASan run with bots.
 
-CI (`.github/workflows/build.yml`) builds the nine variants (Linux and Windows,
-32 and 64-bit, each for 1.0 and 1.3, and 1.3 Plus on Linux 64-bit), and
+CI (`.github/workflows/build.yml`) builds the ten variants (Linux and Windows,
+32 and 64-bit, each for 1.0 and 1.3, and 1.3 Plus 64-bit on both), and
 1.0 and 1.3 natively on Windows from `cmd` (not published), on pushes
 to `master` and `dev` and on pull requests that change `src/`, the `Makefile` or the
 workflow, and on a manual run (`workflow_dispatch`).
