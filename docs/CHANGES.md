@@ -4,7 +4,7 @@ Everything this fork adds to [voron00/CoD2rev_Server](https://github.com/voron00
 
 ## Building and running
 
-- **Releases:** ready-to-run archives for Linux and Windows, from `v1.0.0-rc1`, a 64-bit Linux CoD2 1.3 Plus server from `v1.0.0-rc3` a 64-bit Windows one from `v1.0.0-rc4` and experimental 64-bit ARM Linux ones from `v1.0.0-rc5`, on the [Releases](https://github.com/JotaJazz/OpenCoD2-Plus-Server/releases) page.
+- **Releases:** ready-to-run archives for Linux and Windows, from `v1.0.0-rc1`, a 64-bit Linux CoD2 1.3 Plus server from `v1.0.0-rc3`, a 64-bit Windows one from `v1.0.0-rc4` and experimental 64-bit ARM Linux ones from `v1.0.0-rc5`, on the [Releases](https://github.com/OpenGamePlus/OpenCoD2-Plus-Server/releases) page.
 - **Windows build with MinGW**, 64-bit by default (`cod2rev_win64.exe`; `make ARCH=x86 windows` builds the 32-bit `cod2rev_win32.exe`), cross-compiled from Linux or built on Windows itself from `cmd` with MSYS2's MinGW-w64; GitHub Actions checks both.
 - **Game version selectable at build time:** the server can be built as 1.0 or as 1.3.
 - **Hardened builds:** the stack protector, `_FORTIFY_SOURCE` checks and, on Linux, read-only relocations are on, so many buffer overflows stop the server instead of being exploitable. `-fno-strict-aliasing` and `-fwrapv` keep the reversed code, which casts between types and relies on signed overflow wrapping, correct at higher optimization levels.

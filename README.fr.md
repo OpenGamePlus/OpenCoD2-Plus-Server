@@ -2,19 +2,19 @@
 
 <p align="center"><img src="docs/banner.svg" alt="OpenCoD2-Plus Server" width="100%"></p>
 
-[![Build](https://github.com/JotaJazz/OpenCoD2-Plus-Server/actions/workflows/build.yml/badge.svg)](https://github.com/JotaJazz/OpenCoD2-Plus-Server/actions/workflows/build.yml)
+[![Build](https://github.com/OpenGamePlus/OpenCoD2-Plus-Server/actions/workflows/build.yml/badge.svg)](https://github.com/OpenGamePlus/OpenCoD2-Plus-Server/actions/workflows/build.yml)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 ![Platforms: Linux | Windows](https://img.shields.io/badge/platform-Linux%20%7C%20Windows-lightgrey)
 ![Architectures: x86 | x64 | ARM64](https://img.shields.io/badge/arch-x86%20%7C%20x64%20%7C%20ARM64-lightgrey)
 ![CoD2 1.0 | 1.3 | 1.3 Plus](https://img.shields.io/badge/CoD2-1.0%20%7C%201.3%20%7C%201.3%20Plus-c9b37e)
 [![Fork of voron00/CoD2rev_Server](https://img.shields.io/badge/fork%20of-voron00%2FCoD2rev__Server-555)](https://github.com/voron00/CoD2rev_Server)
-[![Last commit](https://img.shields.io/github/last-commit/JotaJazz/OpenCoD2-Plus-Server/dev)](https://github.com/JotaJazz/OpenCoD2-Plus-Server/commits/dev)
+[![Last commit](https://img.shields.io/github/last-commit/OpenGamePlus/OpenCoD2-Plus-Server/dev)](https://github.com/OpenGamePlus/OpenCoD2-Plus-Server/commits/dev)
 
 [Español](README.es.md) · [English](README.md) · [Português](README.pt.md) · **Français** · [Deutsch](README.de.md) · [Русский](README.ru.md)
 
 **Votre propre serveur Call of Duty 2, encore aujourd'hui.** OpenCoD2-Plus Server est le serveur dédié multijoueur de Call of Duty 2 reconstruit à partir de son code source, pour les versions 1.0 et 1.3, sous Windows et Linux. Les joueurs s'y connectent avec le jeu qu'ils ont déjà ; il corrige de nombreux bogues du serveur d'origine et ajoute ce qui manquait aux administrateurs de serveurs et aux moddeurs. Un seul processus serveur peut accueillir des joueurs 1.0 et 1.3 dans la même partie.
 
-C'est un fork de [voron00/CoD2rev_Server](https://github.com/voron00/CoD2rev_Server), où la rétro-ingénierie du serveur a été réalisée. Jusqu'en novembre 2026, il s'appelait CoD2rev-Plus. C'est aussi le serveur de **CoD2 1.3 Plus**, un protocole plus récent pour le client [OpenCoD2-Plus](https://github.com/JotaJazz/OpenCoD2-Plus), encore en développement.
+C'est un fork de [voron00/CoD2rev_Server](https://github.com/voron00/CoD2rev_Server), où la rétro-ingénierie du serveur a été réalisée. Jusqu'en novembre 2026, il s'appelait CoD2rev-Plus. C'est aussi le serveur de **CoD2 1.3 Plus**, un protocole plus récent pour le client [OpenCoD2-Plus](https://github.com/OpenGamePlus/OpenCoD2-Plus), encore en développement.
 
 ## Ce qu'il fait aujourd'hui
 
@@ -25,20 +25,20 @@ C'est un fork de [voron00/CoD2rev_Server](https://github.com/voron00/CoD2rev_Ser
 - **Administration :** mots de passe absents du log, nom, rotation et horodatage du log, rate et snapshots imposés, serveur d'autorisation de clé CD configurable, messages de kick et de timeout optionnels, des réglages de l'ambiance des cartes et un arrêt propre sur SIGTERM.
 - **Scripts (libcod) :** la plupart des fonctions et callbacks de script de [zk_libcod](https://github.com/ibuddieat/zk_libcod), sous les mêmes noms : erreurs de script avec fichier et ligne, appuis sur les boutons, commandes rcon, contrôle des joueurs et des armes, outils d'administration, graphes de waypoints avec A\*, ce que chaque joueur voit, entend et ce qu'il percute, la physique, JSON, SQLite, des clients HTTP et WebSocket, des sons par le chat vocal et plus, en corrigeant plusieurs de ses bugs au passage.
 - **Mod de bots :** `mods/bots`, des bots qui se repèrent avec des graphes de waypoints, utilisent la visée, les grenades et le couteau, et jouent les objectifs de SD, de CTF et de HQ.
-- **CoD2 1.3 Plus (en développement) :** `make PLUS=1` compile un serveur réservé au client Plus, avec une négociation de connexion qui demande aux autres clients de se mettre à jour et des snapshots plus petits, en route vers 40–60 Hz. Toutes les autres compilations gardent le format réseau d'origine. Voir [ce qu'apporte Plus](#cod2-13-plus--ce-quil-apporte).
-- **Tests :** un smoke test avec un client minimal qui lit les snapshots du serveur, un test de bots qui joue de vraies cartes, et un test HTTP et WebSocket.
+- **CoD2 1.3 Plus (en développement) :** `make PLUS=1` compile un serveur réservé au client Plus, avec une négociation de connexion qui demande aux autres clients de se mettre à jour et des snapshots plus petits, à 20, 40 ou 60 Hz. Toutes les autres compilations gardent le format réseau d'origine. Voir [ce qu'apporte Plus](#cod2-13-plus--ce-quil-apporte).
+- **Tests :** un smoke test avec un client minimal qui lit les snapshots du serveur, un test de bots qui joue de vraies cartes, un test HTTP et WebSocket, et un fuzzer qui envoie des paquets malformés à un serveur complet.
 
-Il fait aussi tourner les parties locales d'[OpenCoD2-Plus](https://github.com/JotaJazz/OpenCoD2-Plus), un client CoD2 reconstruit. Chaque changement en détail, avec ses fonctions, variables et corrections, se trouve dans [docs/CHANGES.md](docs/CHANGES.md) (en anglais).
+Il fait aussi tourner les parties locales d'[OpenCoD2-Plus](https://github.com/OpenGamePlus/OpenCoD2-Plus), un client CoD2 reconstruit. Chaque changement en détail, avec ses fonctions, variables et corrections, se trouve dans [docs/CHANGES.md](docs/CHANGES.md) (en anglais).
 
 > [!NOTE]
-> **Toujours en cours d'amélioration.** Si quelque chose ne fonctionne pas ou se comporte différemment du serveur d'origine, merci de le signaler dans les [issues](https://github.com/JotaJazz/OpenCoD2-Plus-Server/issues).
+> **Toujours en cours d'amélioration.** Si quelque chose ne fonctionne pas ou se comporte différemment du serveur d'origine, merci de le signaler dans les [issues](https://github.com/OpenGamePlus/OpenCoD2-Plus-Server/issues).
 
 > [!IMPORTANT]
 > **Aucun fichier du jeu n'est inclus.** Ce dépôt ne contient que du code source. Le serveur a besoin du dossier `main` avec les fichiers `.iwd` d'une copie de Call of Duty 2 que **vous possédez**.
 
 ## CoD2 1.3 Plus : ce qu'il apporte
 
-Un serveur compilé avec `make PLUS=1` ne joue qu'avec le client [OpenCoD2-Plus](https://github.com/JotaJazz/OpenCoD2-Plus) et, en échange, peut changer ce que le jeu original n'a jamais pu : la fréquence du serveur, le format réseau et des règles que le client prédit. Les autres builds restent le serveur original.
+Un serveur compilé avec `make PLUS=1` ne joue qu'avec le client [OpenCoD2-Plus](https://github.com/OpenGamePlus/OpenCoD2-Plus) et, en échange, peut changer ce que le jeu original n'a jamais pu : la fréquence du serveur, le format réseau et des règles que le client prédit. Les autres builds restent le serveur original.
 
 | | Ce qui change | Pourquoi c'est important |
 | --- | --- | --- |
@@ -62,7 +62,7 @@ Le protocole, ses mesures et la part du serveur dans chaque règle sont dans [do
 
 ## Comment le lancer
 
-Des versions prêtes à l'emploi sont disponibles sur la page [**Releases**](https://github.com/JotaJazz/OpenCoD2-Plus-Server/releases), à partir de la version candidate `v1.0.0-rc1` ; vous pouvez aussi compiler le serveur (voir [Compilation](#compilation)). Copiez-le dans votre dossier de Call of Duty 2, à côté de `main`, avec un `server.cfg` dans `main` ([`scripts/server.cfg.example`](scripts/server.cfg.example) est un bon point de départ).
+Des versions prêtes à l'emploi sont disponibles sur la page [**Releases**](https://github.com/OpenGamePlus/OpenCoD2-Plus-Server/releases), pour Windows et Linux (celles pour Linux demandent glibc 2.38, comme dans Ubuntu 24.04 ou Debian 13, ou plus récente) ; vous pouvez aussi compiler le serveur (voir [Compilation](#compilation)). Copiez-le dans votre dossier de Call of Duty 2, à côté de `main`, avec un `server.cfg` dans `main` ([`scripts/server.cfg.example`](scripts/server.cfg.example) est un bon point de départ).
 
 **Windows :** copiez `cod2rev_win64.exe` et [`scripts/windows/iniciar_cod2rev.bat`](scripts/windows/iniciar_cod2rev.bat), puis lancez :
 
@@ -90,7 +90,7 @@ Les deux démarrent sur le port `28960` avec la carte `mp_toujane`. Si le jeu to
 
 - **Une partie pour 1.0 et 1.3 :** démarrez la compilation 1.0 avec `+set net_altPort 28961` et elle répond sur un second port en 1.3, avec ses propres heartbeats, de sorte que la même partie apparaît pour les deux versions. De vrais clients 1.0 et 1.3 ont joué ensemble une même partie de cette façon. Lancez-la sur les fichiers du jeu 1.0, sans `iw_15.iwd`, dont les scripts et les menus manquent aux clients 1.0.
 - **CoD2x :** les clients [CoD2x](https://github.com/callofduty2x/CoD2x) 1.4 se connectent avec le protocole 118, et leur liste de serveurs n'affiche que ceux qui annoncent le protocole 118 ou 120 ; ils voient donc la compilation 1.3 et le `net_altPort` de la compilation 1.0. Un client CoD2x a joué sur les deux.
-- **CoD2 1.3 Plus** est destiné au client [OpenCoD2-Plus](https://github.com/OpenGamePlus/OpenCoD2-Plus/releases), publié depuis sa v0.1.0 ; depuis `v1.0.0-rc3`, la page Releases propose un serveur Plus pour Linux 64 bits, et depuis `v1.0.0-rc4` un pour Windows 64 bits. Son protocole est décrit dans [docs/architecture/plus-protocol.md](docs/architecture/plus-protocol.md) (en anglais).
+- **CoD2 1.3 Plus** est destiné au client [OpenCoD2-Plus](https://github.com/OpenGamePlus/OpenCoD2-Plus/releases), publié depuis sa v0.1.0 ; depuis `v1.0.0-rc3`, la page Releases propose un serveur Plus pour Linux 64 bits, depuis `v1.0.0-rc4` un pour Windows 64 bits, et depuis `v1.0.0-rc5` un expérimental pour Linux ARM64. Son protocole est décrit dans [docs/architecture/plus-protocol.md](docs/architecture/plus-protocol.md) (en anglais).
 
 ## Pour les contributeurs
 
@@ -139,7 +139,7 @@ mingw32-make PROTOCOL=118    :: 1.3, même nom
 
 Sans `PROTOCOL`, ou avec `PROTOCOL=115`, le serveur est compilé en 1.0. `PLUS=1` est une compilation 1.3 et peut se combiner avec `ARCH` et `windows`. Chaque plateforme et chaque version garde ses propres objets dans `obj/`, vous pouvez donc passer de l'une à l'autre sans `make clean` ; toutes les versions écrivent le même nom de fichier, et `BIN_DIR=<dossier>` compile dans un autre dossier pour en garder plusieurs.
 
-Chaque push sur `master` ou `dev` qui modifie le code compile la 1.0 et la 1.3 pour Linux (32 et 64 bits) et Windows, la 1.3 Plus pour Linux et Windows 64 bits, et les trois pour Linux ARM 64 bits, dans GitHub Actions ([`.github/workflows/build.yml`](.github/workflows/build.yml)). Les binaires obtenus peuvent être téléchargés comme artefacts depuis l'onglet [Actions](https://github.com/JotaJazz/OpenCoD2-Plus-Server/actions) du dépôt.
+Chaque push sur `master` ou `dev` qui modifie le code compile la 1.0 et la 1.3 pour Linux (32 et 64 bits) et Windows, la 1.3 Plus pour Linux et Windows 64 bits, et les trois pour Linux ARM 64 bits, dans GitHub Actions ([`.github/workflows/build.yml`](.github/workflows/build.yml)). Les binaires obtenus peuvent être téléchargés comme artefacts depuis l'onglet [Actions](https://github.com/OpenGamePlus/OpenCoD2-Plus-Server/actions) du dépôt.
 
 | Option | Valeur par défaut | Description |
 | --- | --- | --- |
@@ -194,7 +194,7 @@ python3 scripts/bots_test.py /chemin/vers/CoD2 --map mp_carentan
 
 Avec `--gametype sd`, `--gametype ctf` ou `--gametype hq`, il vérifie plutôt que les bots jouent l'objectif. `--bombmode 1` joue en SD avec une seule zone de bombe. `--corrupt-cache` part d'un fichier de waypoints endommagé, que les bots doivent remplacer par un nouveau graphe.
 
-`scripts/http_test.py` vérifie `httpFetch` et `webSocket*` contre des serveurs HTTP, HTTPS, WS et WSS locaux, et `scripts/check_docs.py` vérifie les liens et les chemins de la documentation.
+`scripts/http_test.py` vérifie `httpFetch` et `webSocket*` contre des serveurs HTTP, HTTPS, WS et WSS locaux, et `scripts/check_docs.py` vérifie les liens et les chemins de la documentation. `scripts/fuzz/fuzz_packets.py` cherche, avec clang, des erreurs mémoire dans la lecture du réseau par le serveur ([docs/development/testing.md](docs/development/testing.md#fuzzing-the-network-input), en anglais).
 
 Pour chercher des erreurs mémoire, compilez le serveur avec AddressSanitizer dans un dossier séparé et passez ce binaire avec `--binary` :
 
@@ -225,7 +225,7 @@ make OBJ_ROOT=/tmp/asan/obj BIN_DIR=/tmp/asan/bin \
 | `src/win32`, `src/unix` | Code propre à chaque plateforme. |
 | `src/zlib` | Copie de zlib. |
 | `docs` | Documentation technique pour les contributeurs et les agents d'IA (index dans [docs/README.md](docs/README.md)), la liste des changements et le protocole CoD2 1.3 Plus. |
-| `scripts` | Lanceurs pour Windows et Linux, l'unité systemd, le `server.cfg` d'exemple et son générateur, l'installateur des bots, le test de bon fonctionnement avec son client minimal, le test des bots, le test HTTP et WebSocket, et le vérificateur de la documentation. |
+| `scripts` | Lanceurs pour Windows et Linux, l'unité systemd, le `server.cfg` d'exemple et son générateur, l'installateur des bots, le test de bon fonctionnement avec son client minimal, le test des bots, le test HTTP et WebSocket, le fuzzer réseau, et le vérificateur de la documentation. |
 | `mods/bots` | Le mod de scripts des bots. |
 
 </details>

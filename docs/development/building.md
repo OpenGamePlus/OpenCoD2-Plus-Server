@@ -10,7 +10,7 @@ This page covers what a contributor needs on top.
 | `make` | Linux 64-bit, 1.0 (protocol 115) → `bin/cod2rev_lnxded` |
 | `make PROTOCOL=118` | Linux 64-bit, 1.3 → same name in `bin/` |
 | `make ARCH=x86` | Linux 32-bit ([ADR 0010](../architecture/adr/0010-64-bit-default-on-linux.md)); combines with `PROTOCOL=118` → same name in `bin/` |
-| `make ARCH=arm64` | Linux aarch64, experimental ([ADR 0013](../architecture/adr/0013-arm64-linux-build.md)), built natively on the ARM host → same name in `bin/` |
+| `make ARCH=arm64` | Linux aarch64, experimental ([ADR 0013](../architecture/adr/0013-arm64-linux-build.md)), built natively on the ARM host or cross-built with `CC=aarch64-linux-gnu-gcc` (Debian/Ubuntu package `g++-aarch64-linux-gnu`) → same name in `bin/` |
 | `make PLUS=1` | CoD2 1.3 Plus: the 1.3 build with `COD2_PLUS`, only for the Plus client ([ADR 0015](../architecture/adr/0015-plus-as-a-build-variant.md)); combines with `ARCH` and `windows` → same name in `bin/` |
 | `make windows` | 64-bit MinGW cross-build → `bin/cod2rev_win64.exe` (`PROTOCOL=118` for 1.3) |
 | `make ARCH=x86 windows` | 32-bit MinGW cross-build → `bin/cod2rev_win32.exe` ([ADR 0020](../architecture/adr/0020-64-bit-default-on-windows.md)) |
@@ -38,7 +38,7 @@ This page covers what a contributor needs on top.
 - Known warnings: four (`-Wwrite-strings`, `-Wmultichar`) in reversed files;
   new code adds none. The 64-bit build adds about 15 `-Wformat` ones in
   reversed files (a pointer difference printed with `%d`/`%i`); harmless on
-  x86-64, where each variadic argument has its own 8-byte slot, and kept as
+  x86-64 and arm64, where each variadic argument has its own 8-byte slot, and kept as
   upstream has them.
 
 ## Before committing a change under src/
@@ -50,8 +50,9 @@ This page covers what a contributor needs on top.
 3. The smoke test for 1.0, 1.3 and 1.3 Plus ([testing.md](testing.md)).
 4. For memory-sensitive changes, an ASan run with bots.
 
-CI (`.github/workflows/build.yml`) builds the ten variants (Linux and Windows,
-32 and 64-bit, each for 1.0 and 1.3, and 1.3 Plus 64-bit on both), and
+CI (`.github/workflows/build.yml`) builds the thirteen variants (Linux and Windows,
+32 and 64-bit, each for 1.0 and 1.3, 1.3 Plus 64-bit on both, and all three on
+arm64 Linux, on a native ARM runner), and
 1.0 and 1.3 natively on Windows from `cmd` (not published), on pushes
 to `master` and `dev` and on pull requests that change `src/`, the `Makefile` or the
 workflow, and on a manual run (`workflow_dispatch`).

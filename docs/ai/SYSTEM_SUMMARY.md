@@ -1,7 +1,7 @@
 # System summary
 
-Live snapshot. Last updated: 2026-11-02 (`master` and `dev` at the CoD2 1.3
-Plus build variant; the latest release is `v1.0.0-rc2`).
+Live snapshot. Last updated: 2026-12-27 (`master` and `dev` at
+`v1.0.0-rc5`, the latest release, plus documentation).
 
 ## Tree
 
@@ -9,10 +9,11 @@ Plus build variant; the latest release is `v1.0.0-rc2`).
 src/                     engine, server, game, libcod (see ../architecture/overview.md)
 mods/bots/               bots mod (GSC, 4 files)
 scripts/                 launchers, systemd unit, cfg generator, plus.cfg, bots installer, tests, docs checker
+  fuzz/                  network input fuzzer (libFuzzer in a whole server)
   linux/                 iniciar_cod2rev.sh, cod2rev@.service
   windows/               iniciar_cod2rev.bat
 docs/                    this documentation, CHANGES.md
-.github/workflows/       build.yml (13 jobs: 5 Linux and 5 Windows cross with 1.3 Plus, 1 MySQL, 2 Windows native)
+.github/workflows/       build.yml (16 jobs: 8 Linux, 3 of them arm64, and 5 Windows cross with 1.3 Plus, 1 MySQL, 2 Windows native)
 Makefile                 all builds
 README*.md               user README in 6 languages
 AGENTS.md                agent entry point

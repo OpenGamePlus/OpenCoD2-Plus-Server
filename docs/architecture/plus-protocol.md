@@ -481,7 +481,7 @@ wire does not.
 - Code flows one way: from here to OpenCoD2-Plus, never back. Which of its
   branches vendor `dev` or `master` is decided there.
 - A fix found while working on the client is made here first
-  ([its vendoring guide](https://github.com/JotaJazz/OpenCoD2-Plus/blob/main/docs/development/vendored.md)).
+  ([its vendoring guide](https://github.com/OpenGamePlus/OpenCoD2-Plus/blob/main/docs/development/vendored.md)).
 - A release tags `master` once for every build, Plus included.
 
 ## Before a public release
