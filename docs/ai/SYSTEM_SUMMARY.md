@@ -50,7 +50,7 @@ run_bin.sh               runs bin/ from the repository (upstream's)
 | Listen server | `LISTEN_SERVER` builds the server into a client, for the maintainer's client project; off in this repo's builds |
 | Windows build | MinGW, static, 64-bit by default ([ADR 0020](../architecture/adr/0020-64-bit-default-on-windows.md)), threads through a stdcall wrapper |
 | Deployment | Launchers (LAN/internet mode, port 28960), `scripts/linux/cod2rev@.service` |
-| Branches and releases | Work goes on `dev`, which reaches `master` for a release; `v1.0.0-rc3` (pre-release, 2026-12-20) has the six stock CI binaries and the 64-bit Linux 1.3 Plus one, each with `LICENSE`, the example cfg and the launcher (and the systemd unit on Linux; `plus.cfg` with the Plus one); arm64 is build-from-source |
+| Branches and releases | Work goes on `dev`, which reaches `master` for a release; `v1.0.0-rc4` (pre-release, 2026-12-27) has the eight stock CI binaries (Linux and Windows, 32 and 64-bit) and the two 64-bit 1.3 Plus ones, each with `LICENSE`, the example cfg and the launcher (and the systemd unit on Linux; `plus.cfg` with the Plus ones); arm64 is build-from-source |
 | Docs | This layer plus `scripts/check_docs.py` (2026-10-22) |
 
 ## Commands

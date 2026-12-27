@@ -5,6 +5,12 @@ rewritten, at most three bullets each. It records why work mattered, what was
 rejected and what is left open; for what changed in detail see
 [../CHANGES.md](../CHANGES.md) and `git log`.
 
+## 2026-12-27 — v1.0.0-rc4 released
+
+- Fourth release candidate, a week after rc3 because its Windows servers stop answering once several players drop out. First with 64-bit Windows and with a Windows 1.3 Plus server; ten archives packed by hand from the `dev` CI run at `0c7a3d0`, the tagged commit. All ten passed the smoke test from the packed archives, on Windows except for the checks that need Unix signals or the server's standard output; uploaded checksums verified.
+- `addtestclient` failed in a server's first 3 s because the first test client's all-zero address equals a slot never used; test clients now skip the reconnect limit.
+- One real client played on the 64-bit Windows 1.0 server for a few minutes, with a map change. Not tried: several real players there, and a real Plus client on the Windows Plus server.
+
 ## 2026-12-27 — 64-bit by default on Windows
 
 - First 64-bit Windows server run here ([ADR 0020](../architecture/adr/0020-64-bit-default-on-windows.md)): the script VM needed nothing more; only the Makefile, the crash handler (pointers cut to 32 bits, and no `rbp` chain on Windows x64) and the launcher changed. WSL runs an `.exe` directly, so the test scripts run on Windows' own Python against it; before this, the Windows builds were only compiled.
