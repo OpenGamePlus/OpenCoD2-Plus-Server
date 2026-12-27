@@ -328,8 +328,9 @@ def main():
         command = [os.path.abspath(args.binary), '+set', 'fs_basepath', os.path.abspath(args.game_dir),
                    '+set', 'fs_homepath', home, '+set', 'net_ip', '127.0.0.1', '+set', 'net_port', str(port), '+set', 'sv_cracked', '1',
                    '+set', 'rcon_password', RCON, '+set', 'dedicated', '1', '+set', 'sv_wwwDownload', '1',
-                   '+set', 'sv_wwwBaseURL', 'auto', '+map', args.map]
+                   '+set', 'sv_wwwBaseURL', 'auto', '+set', 'logfile', '2', '+map', args.map]
         log_path = os.path.join(home, 'out.log')
+        console_path = os.path.join(home, 'main', 'console_mp_server.log')  # the Windows server prints to a window
         with open(log_path, 'wb') as log:
             server = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, cwd=home)
         try:
@@ -342,7 +343,7 @@ def main():
                 check('plus redirect', red == [{'url': 'plus:' + MOD, 'flags': 0, 'size': size}] and b'PK' not in reply, str(red))
                 red, reply = fail_then_udp(port, sid, MOD)
                 check('fail without ack falls back to udp', len(red) == 1 and b'PK\x03\x04' in reply
-                      and b'UNEXPECTEDDOWLOADMESSAGE' not in open(log_path, 'rb').read(), f'{red} {len(reply)} bytes')
+                      and b'UNEXPECTEDDOWLOADMESSAGE' not in open(console_path, 'rb').read(), f'{red} {len(reply)} bytes')
                 resent, reply = after_redirect(port, sid, MOD)
                 check('old map message after a redirect gets the gamestate', resent)
                 check('chkfail after done falls back to udp', b'PK\x03\x04' in reply, f'{len(reply)} bytes')
@@ -362,7 +363,7 @@ def main():
                 check_trickle(port, server_id(port), check)
             check('the server still runs', server.poll() is None, f'exit code {server.poll()}')
             if up:
-                logged = re.findall(r'www: 127\.0\.0\.1 main/zz_www_plus\.iwd \d+ bytes in [\d.]+ s', open(log_path, encoding='latin-1').read())
+                logged = re.findall(r'www: 127\.0\.0\.1 main/zz_www_plus\.iwd \d+ bytes in [\d.]+ s', open(console_path, encoding='latin-1').read())
                 check('download logged', len(logged) >= 4, str(len(logged)))
                 # quit joins the worker, with a transfer open
                 stuck = open_get(port, '/' + MOD)
@@ -382,7 +383,7 @@ def main():
                     server.kill()
         if failures:
             print('\n--- last lines of the server log ---')
-            print(open(log_path, encoding='latin-1').read()[-3000:])
+            print(open(console_path if os.path.exists(console_path) else log_path, encoding='latin-1').read()[-3000:])
     print('\n' + ('FAILED: ' + ', '.join(failures) if failures else 'All checks passed'))
     return 1 if failures else 0
 

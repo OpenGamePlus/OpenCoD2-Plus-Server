@@ -1,26 +1,41 @@
+#ifdef _WIN32
+#include <winsock2.h> // before anything that includes windows.h
+#endif
 #include "../qcommon/qcommon.h"
 #include "server.h"
 
-#if defined(COD2_PLUS) && !defined(_WIN32)
+#ifdef COD2_PLUS
 
 #include "sv_www_plus.h"
 
-#include <arpa/inet.h>
 #include <atomic>
 #include <ctype.h>
 #include <errno.h>
 #include <limits.h>
-#include <netinet/in.h>
-#include <netinet/tcp.h>
-#include <poll.h>
 #include <pthread.h>
-#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/socket.h>
 #include <sys/stat.h>
+#ifdef _WIN32
+#include <io.h>
+typedef SOCKET wwwSocket_t;
+#define WWW_NO_SOCKET INVALID_SOCKET
+#define MSG_NOSIGNAL 0
+#define poll WSAPoll
+#define close_socket closesocket
+#else
+#include <arpa/inet.h>
+#include <netinet/in.h>
+#include <netinet/tcp.h>
+#include <poll.h>
+#include <signal.h>
+#include <sys/socket.h>
 #include <unistd.h>
+typedef int wwwSocket_t;
+#define WWW_NO_SOCKET -1
+#define close_socket close
+#endif
 
 extern dvar_t *fs_homepath;
 extern dvar_t *fs_basepath;
@@ -156,13 +171,18 @@ its IP, under its exact name. It never calls FS_*, Dvar_* or Com_Printf.
 #define WWW_STALL_MS 30000 // a transfer that moves too few bytes in this is closed
 #define WWW_STALL_BYTES (1 << 20) // too few: a slow reader would hold a connection for ever
 #define WWW_SLICE_MS 100
-#define WWW_BURST_MS 10 // the most tokens saved: a home uplink queues bigger bursts ahead of the game
+// the most tokens saved: a home uplink queues bigger bursts ahead of the game
+#ifdef _WIN32
+#define WWW_BURST_MS 32 // WSAPoll wakes in steps of up to 15.6 ms: less would lose tokens
+#else
+#define WWW_BURST_MS 10
+#endif
 #define WWW_CHUNK 65536
 #define WWW_LOG_LINES 16
 
 typedef struct
 {
-	int fd; // -1 free
+	wwwSocket_t fd; // WWW_NO_SOCKET: free
 	uint32_t ip;
 	int accepted;
 	int moved; // last time WwwPlus_StallBytes moved
@@ -178,7 +198,7 @@ typedef struct
 	char name[MAX_QPATH];
 } wwwConn_t;
 
-static int www_listener = -1;
+static wwwSocket_t www_listener = WWW_NO_SOCKET;
 static pthread_t www_thread;
 static std::atomic<bool> www_quit(false);
 static std::atomic<int> www_maxRate(1024);
@@ -191,6 +211,57 @@ static char www_chunk[WWW_CHUNK];
 // finished downloads, printed by SV_WwwPlus_Frame on the main thread
 static char www_log[WWW_LOG_LINES][MAX_QPATH + 96];
 static int www_logCount;
+
+static int WwwPlus_SocketError(void)
+{
+#ifdef _WIN32
+	return WSAGetLastError();
+#else
+	return errno;
+#endif
+}
+
+// The last call on a socket failed only because it has to wait
+static bool WwwPlus_Again(void)
+{
+	int err = WwwPlus_SocketError();
+#ifdef _WIN32
+	return err == WSAEWOULDBLOCK || err == WSAEINTR;
+#else
+	return err == EAGAIN || err == EWOULDBLOCK || err == EINTR;
+#endif
+}
+
+// The last accept failed for lack of descriptors or memory
+static bool WwwPlus_NoResources(void)
+{
+	int err = WwwPlus_SocketError();
+#ifdef _WIN32
+	return err == WSAEMFILE || err == WSAENOBUFS;
+#else
+	return err == EMFILE || err == ENFILE || err == ENOBUFS || err == ENOMEM;
+#endif
+}
+
+#ifdef _WIN32
+// Non-blocking, and not inherited by the programs a script runs
+static void WwwPlus_SetFlags(wwwSocket_t fd)
+{
+	u_long on = 1;
+
+	ioctlsocket(fd, FIONBIO, &on);
+	SetHandleInformation((HANDLE)fd, HANDLE_FLAG_INHERIT, 0);
+}
+#endif
+
+static int WwwPlus_ReadFile(FILE *f, char *buffer, int size, int offset)
+{
+#ifdef _WIN32
+	return fseek(f, offset, SEEK_SET) ? -1 : (int)fread(buffer, 1, size, f);
+#else
+	return pread(fileno(f), buffer, size, offset);
+#endif
+}
 
 static void WwwPlus_Log(const wwwConn_t *c, int now)
 {
@@ -214,10 +285,10 @@ static void WwwPlus_Close(wwwConn_t *c, bool abort = false)
 	if (abort)
 	{
 		struct linger reset = { 1, 0 };
-		setsockopt(c->fd, SOL_SOCKET, SO_LINGER, &reset, sizeof(reset));
+		setsockopt(c->fd, SOL_SOCKET, SO_LINGER, (const char *)&reset, sizeof(reset));
 	}
-	close(c->fd);
-	c->fd = -1;
+	close_socket(c->fd);
+	c->fd = WWW_NO_SOCKET;
 	c->file = NULL;
 }
 
@@ -321,24 +392,32 @@ static bool WwwPlus_Accept(int now)
 	for (int n = 0; n < 16; n++)
 	{
 		struct sockaddr_in from;
+#ifdef _WIN32
+		int fromLen = sizeof(from);
+		wwwSocket_t fd = accept(www_listener, (struct sockaddr *)&from, &fromLen);
+#else
 		socklen_t fromLen = sizeof(from);
-		int fd = accept4(www_listener, (struct sockaddr *)&from, &fromLen, SOCK_NONBLOCK | SOCK_CLOEXEC);
+		wwwSocket_t fd = accept4(www_listener, (struct sockaddr *)&from, &fromLen, SOCK_NONBLOCK | SOCK_CLOEXEC);
+#endif
 		wwwConn_t *slot = NULL;
 		int open = 0, fromIP = 0;
 		uint32_t ip;
 
-		if (fd < 0)
-			return errno != EMFILE && errno != ENFILE && errno != ENOBUFS && errno != ENOMEM;
+		if (fd == WWW_NO_SOCKET)
+			return !WwwPlus_NoResources();
+#ifdef _WIN32
+		WwwPlus_SetFlags(fd);
+#endif
 		memcpy(&ip, &from.sin_addr, 4); // network order, as the grants
 		// an IP that was redirected nothing may not even hold a slot
 		if (!WwwPlus_HasGrant(ip))
 		{
-			close(fd);
+			close_socket(fd);
 			continue;
 		}
 		for (int i = 0; i < WWW_CONNS; i++)
 		{
-			if (www_conns[i].fd < 0)
+			if (www_conns[i].fd == WWW_NO_SOCKET)
 			{
 				if (!slot)
 					slot = &www_conns[i];
@@ -351,12 +430,12 @@ static bool WwwPlus_Accept(int now)
 		// over a limit: closed at once, the client falls back to the UDP download
 		if (!slot || open >= www_maxConns.load() || fromIP >= www_maxPerIP.load())
 		{
-			close(fd);
+			close_socket(fd);
 			continue;
 		}
 		// the bucket paces the sends; Nagle would hold them for the delayed ack and burst
 		int one = 1;
-		setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof(one));
+		setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, (const char *)&one, sizeof(one));
 		memset(slot, 0, sizeof(*slot));
 		slot->fd = fd;
 		slot->ip = ip;
@@ -370,7 +449,7 @@ static bool WwwPlus_ReadHead(wwwConn_t *c, int now)
 {
 	int got = recv(c->fd, c->head + c->headLen, WWW_HEAD_MAX - c->headLen, 0);
 
-	if (got == 0 || (got < 0 && errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR))
+	if (got == 0 || (got < 0 && !WwwPlus_Again()))
 		return false;
 	if (got < 0)
 		return true;
@@ -416,7 +495,7 @@ static bool WwwPlus_Send(wwwConn_t *c, int now, int *budget)
 	{
 		int put = send(c->fd, c->reply + c->replySent, c->replyLen - c->replySent, MSG_NOSIGNAL);
 		if (put < 0)
-			return errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR;
+			return WwwPlus_Again();
 		c->replySent += put;
 		WwwPlus_Moved(c, now);
 		if (c->replySent < c->replyLen)
@@ -431,12 +510,12 @@ static bool WwwPlus_Send(wwwConn_t *c, int now, int *budget)
 			want = WWW_CHUNK;
 		if (want > *budget)
 			want = *budget;
-		int got = pread(fileno(c->file), www_chunk, want, c->sent);
+		int got = WwwPlus_ReadFile(c->file, www_chunk, want, c->sent);
 		if (got <= 0)
 			return false;
 		int put = send(c->fd, www_chunk, got, MSG_NOSIGNAL);
 		if (put < 0)
-			return errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR;
+			return WwwPlus_Again();
 		c->sent += put;
 		*budget -= put;
 		WwwPlus_Moved(c, now);
@@ -457,7 +536,7 @@ static void *WwwPlus_Worker(void *)
 	int listenAfter = 0;
 
 	for (int i = 0; i < WWW_CONNS; i++)
-		www_conns[i].fd = -1;
+		www_conns[i].fd = WWW_NO_SOCKET;
 
 	while (!www_quit.load())
 	{
@@ -479,7 +558,7 @@ static void *WwwPlus_Worker(void *)
 		for (int i = 0; i < WWW_CONNS; i++)
 		{
 			wwwConn_t *c = &www_conns[i];
-			if (c->fd < 0)
+			if (c->fd == WWW_NO_SOCKET)
 				continue;
 			fds[n].fd = c->fd;
 			if (!c->replyLen)
@@ -496,7 +575,7 @@ static void *WwwPlus_Worker(void *)
 			}
 			map[n++] = i;
 		}
-		if (poll(fds, n, timeout) < 0 && errno != EINTR)
+		if (poll(fds, n, timeout) < 0 && !WwwPlus_Again())
 			break;
 		now = Sys_Milliseconds();
 
@@ -530,7 +609,7 @@ static void *WwwPlus_Worker(void *)
 
 	for (int i = 0; i < WWW_CONNS; i++)
 	{
-		if (www_conns[i].fd >= 0)
+		if (www_conns[i].fd != WWW_NO_SOCKET)
 			WwwPlus_Close(&www_conns[i]);
 	}
 	return NULL;
@@ -542,7 +621,7 @@ void SV_WwwPlus_Start(void)
 	dvar_t *ip = Dvar_FindVar("net_ip");
 	dvar_t *port = Dvar_FindVar("net_port");
 	int one = 1;
-	int fd;
+	wwwSocket_t fd;
 
 	if (www_listening.load() || !SV_WwwPlus_IsAuto() || !ip || !port)
 		return;
@@ -559,20 +638,30 @@ void SV_WwwPlus_Start(void)
 	address.sin_family = AF_INET;
 	address.sin_port = htons((unsigned short)port->current.integer);
 
+#ifdef _WIN32
+	// SO_REUSEADDR would let another program take the port on Windows
+	const int option = SO_EXCLUSIVEADDRUSE;
+	fd = socket(AF_INET, SOCK_STREAM, 0);
+	if (fd != WWW_NO_SOCKET)
+		WwwPlus_SetFlags(fd);
+#else
+	const int option = SO_REUSEADDR;
 	fd = socket(AF_INET, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
-	if (fd < 0 || setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one))
+#endif
+	if (fd == WWW_NO_SOCKET || setsockopt(fd, SOL_SOCKET, option, (const char *)&one, sizeof(one))
 	        || bind(fd, (struct sockaddr *)&address, sizeof(address)) || listen(fd, 16))
 	{
-		Com_Printf("WARNING: sv_wwwBaseURL auto: can't open TCP port %i (%s); Plus clients get the UDP download\n",
-		           port->current.integer, strerror(errno));
-		if (fd >= 0)
-			close(fd);
+		Com_Printf("WARNING: sv_wwwBaseURL auto: can't open TCP port %i (error %i); Plus clients get the UDP download\n",
+		           port->current.integer, WwwPlus_SocketError());
+		if (fd != WWW_NO_SOCKET)
+			close_socket(fd);
 		return;
 	}
 
 	www_listener = fd;
 	www_quit = false;
 	SV_WwwPlus_Frame(); // the limits, before the first connection
+#ifndef _WIN32
 	// the engine's signal handlers stay on the main thread
 	sigset_t all, old;
 	sigfillset(&all);
@@ -583,13 +672,16 @@ void SV_WwwPlus_Start(void)
 	sigdelset(&all, SIGILL);
 	sigdelset(&all, SIGABRT);
 	pthread_sigmask(SIG_SETMASK, &all, &old);
+#endif
 	int err = pthread_create(&www_thread, NULL, WwwPlus_Worker, NULL);
+#ifndef _WIN32
 	pthread_sigmask(SIG_SETMASK, &old, NULL);
+#endif
 	if (err)
 	{
 		Com_Printf("WARNING: sv_wwwBaseURL auto: can't start the HTTP thread; Plus clients get the UDP download\n");
-		close(fd);
-		www_listener = -1;
+		close_socket(fd);
+		www_listener = WWW_NO_SOCKET;
 		return;
 	}
 	www_listening = true;
@@ -603,8 +695,8 @@ void SV_WwwPlus_Stop(void)
 	www_listening = false;
 	www_quit = true;
 	pthread_join(www_thread, NULL);
-	close(www_listener);
-	www_listener = -1;
+	close_socket(www_listener);
+	www_listener = WWW_NO_SOCKET;
 	SV_WwwPlus_Frame(); // the last log lines
 }
 

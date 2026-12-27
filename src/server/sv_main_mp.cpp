@@ -1,5 +1,5 @@
 #include "../qcommon/qcommon.h"
-#if defined(COD2_PLUS) && !defined(_WIN32)
+#ifdef COD2_PLUS
 #include "sv_www_plus.h"
 #endif
 
@@ -1259,7 +1259,7 @@ void SV_Frame( int msec )
 		SV_ArchiveSnapshot();
 	}
 
-#if defined(COD2_PLUS) && !defined(_WIN32)
+#ifdef COD2_PLUS
 	SV_WwwPlus_Frame();
 #endif
 

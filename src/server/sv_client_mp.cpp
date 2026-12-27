@@ -1,6 +1,6 @@
 #include "../qcommon/qcommon.h"
 #include "../qcommon/netchan.h"
-#if defined(COD2_PLUS) && !defined(_WIN32)
+#ifdef COD2_PLUS
 #include "sv_www_plus.h"
 #endif
 
@@ -1414,7 +1414,7 @@ void SV_WWWRedirectClient( client_t *cl, msg_t *msg )
 
 	FS_FCloseFile(handle); // don't keep open, we only care about the size
 
-#if defined(COD2_PLUS) && !defined(_WIN32)
+#ifdef COD2_PLUS
 	if ( SV_WwwPlus_IsAuto() )
 	{
 		// the client turns plus: into the address it plays on; the server behind a

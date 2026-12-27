@@ -153,11 +153,10 @@ Server, as built (`src/server/sv_www_plus.cpp`):
   ranges, no keep-alive.
 - `sv_wwwMaxRate` (1024 KB/s, all downloads together, `0` no cap, sent in
   bursts of at most 10 ms of the rate so the router does not queue the game's
-  packets behind them),
+  packets behind them; 32 ms on Windows, whose waits last up to 15.6 ms longer),
   `sv_wwwMaxConnections` (4) and `sv_wwwMaxPerIP` (2) bound it.
-- Linux only: on a Windows Plus build `auto` redirects nobody. Without a
-  listener (port busy, thread failed) no grant is given and Plus clients get
-  UDP.
+- Without a listener (port busy, thread failed) no grant is given and Plus
+  clients get UDP.
 - The server prints one console line per finished download.
 - No Plus version bump and no network format change: an old client with a
   new server falls back to UDP, a new client with an old server never

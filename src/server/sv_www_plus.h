@@ -3,7 +3,7 @@
 // The Plus server serving its own mod downloads over HTTP (sv_wwwBaseURL auto).
 // docs/architecture/plus-protocol.md, Downloads.
 
-#if defined(COD2_PLUS) && !defined(_WIN32)
+#ifdef COD2_PLUS
 
 #include <stdint.h>
 

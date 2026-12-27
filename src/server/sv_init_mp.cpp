@@ -1,5 +1,5 @@
 #include "../qcommon/qcommon.h"
-#if defined(COD2_PLUS) && !defined(_WIN32)
+#ifdef COD2_PLUS
 #include "sv_www_plus.h"
 #endif
 
@@ -759,7 +759,7 @@ void SV_Shutdown( const char *finalmsg )
 
 	Com_Printf("----- Server Shutdown -----\n");
 
-#if defined(COD2_PLUS) && !defined(_WIN32)
+#ifdef COD2_PLUS
 	SV_WwwPlus_Stop();
 #endif
 
@@ -906,7 +906,7 @@ void SV_SpawnServer( char *server )
 	int checksum;
 	int i;
 
-#if defined(COD2_PLUS) && !defined(_WIN32)
+#ifdef COD2_PLUS
 	// the network is up by now; a no-op once the listener runs
 	SV_WwwPlus_Start();
 #endif
