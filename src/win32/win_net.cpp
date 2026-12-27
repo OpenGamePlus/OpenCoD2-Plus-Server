@@ -268,12 +268,20 @@ qboolean Sys_GetPacket( netadr_t *net_from, msg_t *net_message ) {
 
 		fromlen = sizeof(from);
 		recvfromCount++;		// performance check
-		ret = recvfrom( net_socket, (char *)net_message->data, net_message->maxsize, 0, (struct sockaddr *)&from, &fromlen );
+		// Windows answers each packet sent to a closed port with an error here.
+		// Read past them: with one a frame, those of a few players who dropped
+		// out came in faster, and nobody else's packets were read
+		do
+		{
+			ret = recvfrom( net_socket, (char *)net_message->data, net_message->maxsize, 0, (struct sockaddr *)&from, &fromlen );
+		}
+		while ( ret == SOCKET_ERROR && WSAGetLastError() == WSAECONNRESET );
+
 		if (ret == SOCKET_ERROR)
 		{
 			err = WSAGetLastError();
 
-			if( err == WSAEWOULDBLOCK || err == WSAECONNRESET ) {
+			if( err == WSAEWOULDBLOCK ) {
 				continue;
 			}
 			Com_Printf( "NET_GetPacket: %s\n", NET_ErrorString() );
