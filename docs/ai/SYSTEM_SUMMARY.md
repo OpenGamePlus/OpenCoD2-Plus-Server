@@ -46,7 +46,7 @@ run_bin.sh               runs bin/ from the repository (upstream's)
 | Bots mod | dm, tdm, sd, ctf, hq; A\* over per-map cached graphs |
 | One game for 1.0 and 1.3 | `net_altPort` (1.0 build): a second port announces 1.3, so one process is listed for both versions; run it without `iw_15.iwd` ([networking.md](../architecture/networking.md)) |
 | CoD2 1.3 Plus | `make PLUS=1` ([ADR 0015](../architecture/adr/0015-plus-as-a-build-variant.md)): only the Plus client, Plus version 123, which scripts read from the read-only `sv_plus`; handshake, snapshot offset and zPAM's gameplay rules done, a real match at 40 Hz left ([plus-protocol.md](../architecture/plus-protocol.md#milestones)); the OpenCoD2-Plus client is published (v0.1.0, 2026-12-20) |
-| arm64 | `make ARCH=arm64`, experimental ([ADR 0013](../architecture/adr/0013-arm64-linux-build.md)): smoke and bots pass on a Raspberry Pi 5; not built by CI |
+| arm64 | `make ARCH=arm64`, experimental ([ADR 0013](../architecture/adr/0013-arm64-linux-build.md)): smoke and bots pass on a Raspberry Pi 5; CI builds it on an ARM runner |
 | Listen server | `LISTEN_SERVER` builds the server into a client, for the maintainer's client project; off in this repo's builds |
 | Windows build | MinGW, static, 64-bit by default ([ADR 0020](../architecture/adr/0020-64-bit-default-on-windows.md)), threads through a stdcall wrapper |
 | Deployment | Launchers (LAN/internet mode, port 28960), `scripts/linux/cod2rev@.service` |

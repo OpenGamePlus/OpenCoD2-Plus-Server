@@ -1,6 +1,6 @@
 # 0013. Experimental arm64 Linux build
 
-- Status: Accepted; its rounding notes superseded by [0017](0017-sse2-math.md)
+- Status: Accepted; its rounding notes superseded by [0017](0017-sse2-math.md); built by CI since 2026-12-27
 - Date: 2026-11-02
 
 ## Context

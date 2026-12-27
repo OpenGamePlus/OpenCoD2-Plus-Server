@@ -78,7 +78,7 @@ iniciar_cod2rev.bat internet   :: também na lista pública de servidores
 ./iniciar_cod2rev.sh internet   # também na lista pública de servidores
 ```
 
-Ambos iniciam na porta `28960` com o mapa `mp_toujane`. Se o jogo também correr no mesmo PC, inicie primeiro o servidor: o jogo também usa a `28960`. Mais opções, a verificação de CD keys e o systemd estão em [Executar](#executar). Num Raspberry Pi 3, 4 ou 5 com um sistema de 64 bits, compile-o lá mesmo com `make ARCH=arm64`.
+Ambos iniciam na porta `28960` com o mapa `mp_toujane`. Se o jogo também correr no mesmo PC, inicie primeiro o servidor: o jogo também usa a `28960`. Mais opções, a verificação de CD keys e o systemd estão em [Executar](#executar). Num Raspberry Pi 3, 4 ou 5 com um sistema de 64 bits, use um pacote `arm64` (experimental, desde a `v1.0.0-rc5`) ou compile-o lá mesmo com `make ARCH=arm64`.
 
 ## Versões do jogo
 
@@ -139,7 +139,7 @@ mingw32-make PROTOCOL=118    :: 1.3, mesmo nome
 
 Sem `PROTOCOL`, ou com `PROTOCOL=115`, o servidor é compilado como 1.0. `PLUS=1` é uma compilação 1.3 e pode combinar-se com `ARCH` e `windows`. Cada plataforma e versão guarda os seus próprios objetos em `obj/`, pelo que pode mudar de uma para a outra sem `make clean`; todas as versões escrevem o mesmo nome de ficheiro, e `BIN_DIR=<folder>` compila para outra pasta para manter várias.
 
-Cada push para `master` ou `dev` que altere o código compila 1.0 e 1.3 para Linux (32 e 64 bits) e Windows, e 1.3 Plus para Linux e Windows de 64 bits, no GitHub Actions ([`.github/workflows/build.yml`](.github/workflows/build.yml)). Os binários resultantes podem ser descarregados como artefactos no separador [Actions](https://github.com/JotaJazz/OpenCoD2-Plus-Server/actions) do repositório.
+Cada push para `master` ou `dev` que altere o código compila 1.0 e 1.3 para Linux (32 e 64 bits) e Windows, 1.3 Plus para Linux e Windows de 64 bits, e as três para Linux ARM de 64 bits, no GitHub Actions ([`.github/workflows/build.yml`](.github/workflows/build.yml)). Os binários resultantes podem ser descarregados como artefactos no separador [Actions](https://github.com/JotaJazz/OpenCoD2-Plus-Server/actions) do repositório.
 
 | Opção | Predefinição | Descrição |
 | --- | --- | --- |

@@ -78,7 +78,7 @@ iniciar_cod2rev.bat internet   :: aussi dans la liste publique des serveurs
 ./iniciar_cod2rev.sh internet   # aussi dans la liste publique des serveurs
 ```
 
-Les deux démarrent sur le port `28960` avec la carte `mp_toujane`. Si le jeu tourne aussi sur ce PC, démarrez d'abord le serveur : le jeu utilise aussi le `28960`. D'autres options, la vérification des clés CD et systemd sont décrites dans [Exécution](#exécution). Sur un Raspberry Pi 3, 4 ou 5 avec un système 64 bits, compilez-le sur place avec `make ARCH=arm64`.
+Les deux démarrent sur le port `28960` avec la carte `mp_toujane`. Si le jeu tourne aussi sur ce PC, démarrez d'abord le serveur : le jeu utilise aussi le `28960`. D'autres options, la vérification des clés CD et systemd sont décrites dans [Exécution](#exécution). Sur un Raspberry Pi 3, 4 ou 5 avec un système 64 bits, prenez une archive `arm64` (expérimentale, depuis `v1.0.0-rc5`) ou compilez-le sur place avec `make ARCH=arm64`.
 
 ## Versions du jeu
 
@@ -139,7 +139,7 @@ mingw32-make PROTOCOL=118    :: 1.3, même nom
 
 Sans `PROTOCOL`, ou avec `PROTOCOL=115`, le serveur est compilé en 1.0. `PLUS=1` est une compilation 1.3 et peut se combiner avec `ARCH` et `windows`. Chaque plateforme et chaque version garde ses propres objets dans `obj/`, vous pouvez donc passer de l'une à l'autre sans `make clean` ; toutes les versions écrivent le même nom de fichier, et `BIN_DIR=<dossier>` compile dans un autre dossier pour en garder plusieurs.
 
-Chaque push sur `master` ou `dev` qui modifie le code compile la 1.0 et la 1.3 pour Linux (32 et 64 bits) et Windows, et la 1.3 Plus pour Linux et Windows 64 bits, dans GitHub Actions ([`.github/workflows/build.yml`](.github/workflows/build.yml)). Les binaires obtenus peuvent être téléchargés comme artefacts depuis l'onglet [Actions](https://github.com/JotaJazz/OpenCoD2-Plus-Server/actions) du dépôt.
+Chaque push sur `master` ou `dev` qui modifie le code compile la 1.0 et la 1.3 pour Linux (32 et 64 bits) et Windows, la 1.3 Plus pour Linux et Windows 64 bits, et les trois pour Linux ARM 64 bits, dans GitHub Actions ([`.github/workflows/build.yml`](.github/workflows/build.yml)). Les binaires obtenus peuvent être téléchargés comme artefacts depuis l'onglet [Actions](https://github.com/JotaJazz/OpenCoD2-Plus-Server/actions) du dépôt.
 
 | Option | Valeur par défaut | Description |
 | --- | --- | --- |

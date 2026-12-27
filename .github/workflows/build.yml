@@ -19,7 +19,7 @@ on:
 jobs:
   linux:
     name: Linux (${{ matrix.bits }}-bit), CoD2 ${{ matrix.version }}
-    runs-on: ubuntu-24.04  # its glibc 2.39 keeps the binaries at GLIBC_2.38; ubuntu-latest needs 2.43
+    runs-on: ${{ matrix.os || 'ubuntu-24.04' }}  # its glibc 2.39 keeps the binaries at GLIBC_2.38; ubuntu-latest needs 2.43
     strategy:
       fail-fast: false
       matrix:
@@ -50,6 +50,25 @@ jobs:
             bits: 64
             plus: 1
             artifact: cod2rev_lnxded-1.3-plus
+          - version: "1.0"
+            protocol: 115
+            arch: arm64
+            bits: ARM 64
+            os: ubuntu-24.04-arm
+            artifact: cod2rev_lnxded-1.0-arm64
+          - version: "1.3"
+            protocol: 118
+            arch: arm64
+            bits: ARM 64
+            os: ubuntu-24.04-arm
+            artifact: cod2rev_lnxded-1.3-arm64
+          - version: "1.3 Plus"
+            protocol: 118
+            arch: arm64
+            bits: ARM 64
+            plus: 1
+            os: ubuntu-24.04-arm
+            artifact: cod2rev_lnxded-1.3-plus-arm64
     steps:
       - uses: actions/checkout@v7
       - name: Install 32-bit toolchain
