@@ -35,6 +35,37 @@ The server tests take `--binary` to test a build outside `bin/`;
 `bots_test.py` and `http_test.py` also take `--keep <folder>` to keep the
 logs. They pick free ports, so they can run in parallel.
 
+## Fuzzing the network input
+
+`scripts/fuzz/fuzz_packets.py` finds what a hostile client could do to the
+server. It needs `clang` with its sanitizer libraries (`libclang-rt-dev`) and
+Linux x64:
+
+```bash
+python3 scripts/fuzz/fuzz_packets.py <game> --out <scratch>/fuzz --seconds 600
+```
+
+- It builds the whole server with AddressSanitizer, array bounds checks and
+  libFuzzer's coverage, and links `fuzz_packets.cpp` in with the linker's
+  `--wrap`, so the engine's code is unchanged. Once the map runs, two players
+  and strangers send mutated packets through `SV_PacketEvent`: connectionless
+  ones, client commands, menu answers, moves, fragments, voice, `connect`
+  userinfo and authorize replies. No packet leaves the computer.
+- A report from the sanitizers, a hang of 20 s or a `Com_Error` (which would end the map)
+  stops that job and leaves a `crash-*` file; `--input <file>` replays it. The
+  server keeps its state between inputs, so a crash may need more than its
+  last input: read the report's stack first.
+- `--protocol 118` and `--plus` fuzz the other builds. Use another `--out` for
+  each and after a change in the flags: `make` does not track them. The
+  corpus in `--out` is kept between runs.
+- After changing the harness, check that it still finds something: remove a
+  size check (`MAX_VOICE_PACKET_DATA` in `sv_voice_mp.cpp`) in a copy of the
+  tree and run it there. A first version of it reported nothing because it
+  never reached that code.
+- Not covered: rcon with the right password, the Plus server's HTTP downloads
+  (`www_plus_test.py` with an ASan build), and what the server reads as a
+  client (`httpFetch`, WebSockets, ban lists).
+
 ## Soak run with ASan and bots
 
 Covers map changes and gameplay under AddressSanitizer

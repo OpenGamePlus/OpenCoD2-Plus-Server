@@ -139,7 +139,7 @@ mingw32-make PROTOCOL=118    :: 1.3, mesmo nome
 
 Sem `PROTOCOL`, ou com `PROTOCOL=115`, o servidor é compilado como 1.0. `PLUS=1` é uma compilação 1.3 e pode combinar-se com `ARCH` e `windows`. Cada plataforma e versão guarda os seus próprios objetos em `obj/`, pelo que pode mudar de uma para a outra sem `make clean`; todas as versões escrevem o mesmo nome de ficheiro, e `BIN_DIR=<folder>` compila para outra pasta para manter várias.
 
-Cada push para `master` ou `dev` que altere o código compila 1.0 e 1.3 para Linux (32 e 64 bits) e Windows, e 1.3 Plus para Linux de 64 bits, no GitHub Actions ([`.github/workflows/build.yml`](.github/workflows/build.yml)). Os binários resultantes podem ser descarregados como artefactos no separador [Actions](https://github.com/JotaJazz/OpenCoD2-Plus-Server/actions) do repositório.
+Cada push para `master` ou `dev` que altere o código compila 1.0 e 1.3 para Linux (32 e 64 bits) e Windows, e 1.3 Plus para Linux e Windows de 64 bits, no GitHub Actions ([`.github/workflows/build.yml`](.github/workflows/build.yml)). Os binários resultantes podem ser descarregados como artefactos no separador [Actions](https://github.com/JotaJazz/OpenCoD2-Plus-Server/actions) do repositório.
 
 | Opção | Predefinição | Descrição |
 | --- | --- | --- |

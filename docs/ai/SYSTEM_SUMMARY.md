@@ -65,6 +65,7 @@ run_bin.sh               runs bin/ from the repository (upstream's)
 | Plus rules test | `python3 scripts/plus_rules_test.py <game> --binary <1.3 Plus bin>` |
 | Plus ID test | `python3 scripts/plusid_test.py <game>` |
 | Rcon lockout test | `python3 scripts/rcon_lockout_test.py <game>` |
+| Fuzz the network input | `python3 scripts/fuzz/fuzz_packets.py <game> --out <scratch>` (clang) |
 | Docs check | `python3 scripts/check_docs.py` and `python3 -m unittest discover -s scripts -p 'test_*.py'` |
 | Regenerate example cfg | `python3 scripts/gen_server_cfg.py` |
 | Install bots | `python3 scripts/install_bots.py <game> --dest <home>` |

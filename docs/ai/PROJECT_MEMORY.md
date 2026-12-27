@@ -5,6 +5,12 @@ rewritten, at most three bullets each. It records why work mattered, what was
 rejected and what is left open; for what changed in detail see
 [../CHANGES.md](../CHANGES.md) and `git log`.
 
+## 2026-12-27 — network input fuzzed, Plus downloads on Windows
+
+- `scripts/fuzz/` runs libFuzzer inside a whole server ([testing.md](../development/testing.md#fuzzing-the-network-input)), chosen over a Rust port of the engine as the cheap way to look for memory errors. No findings with the final harness in 10 minutes of 8 processes on each of 1.0, 1.3 and 1.3 Plus. The first harness was also clean and proved nothing: it missed a size check removed on purpose, because its voice came from another address and its players were spectators. The final one finds that, a removed fragment check and a removed menu index check.
+- The Plus server's own HTTP downloads run on Windows, 32 and 64-bit. WSAPoll sleeps up to 15.6 ms longer than asked even with `timeBeginPeriod(1)`, which with a 10 ms token bucket gave two thirds of `sv_wwwMaxRate`; 32 ms there.
+- A real Plus client took a 20 MB mod from the 64-bit Windows server at the `sv_wwwMaxRate` cap, byte for byte, and played on it. Not tried: Windows' firewall prompt for the TCP port, several real players at once.
+
 ## 2026-12-27 — v1.0.0-rc4 released
 
 - Fourth release candidate, a week after rc3 because its Windows servers stop answering once several players drop out. First with 64-bit Windows and with a Windows 1.3 Plus server; ten archives packed by hand from the `dev` CI run at `0c7a3d0`, the tagged commit. All ten passed the smoke test from the packed archives, on Windows except for the checks that need Unix signals or the server's standard output; uploaded checksums verified.
