@@ -35,7 +35,7 @@ run_bin.sh               runs bin/ from the repository (upstream's)
 
 | Subsystem | State |
 |---|---|
-| Reversed engine | Upstream's; reviewed to voron00 `2d12404` (2026-11-02; its `libcod_t` move, SSE math and float math helpers not taken) |
+| Reversed engine | Upstream's; reviewed to voron00 `ab9a73a` (2026-12-27; its `libcod_t` move, SSE math, float math helpers and 64-bit script ints on 32-bit builds not taken) |
 | Network hardening | Done: message/fragment bounds, rate limits, rcon lockout and whitelist, download checks, format strings |
 | Logging and admin | Done: log naming/rotation/timestamps, `g_logRotateSize`, forced rate/snaps, kick/timeout messages, clean SIGTERM/SIGINT/SIGHUP quit |
 | Long uptime | Time wrap restart moved to a map change after day 18.6; snapshot counters reload the map; full dvar pool is not fatal for scripts or rcon |

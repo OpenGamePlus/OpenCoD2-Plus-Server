@@ -5,6 +5,12 @@ rewritten, at most three bullets each. It records why work mattered, what was
 rejected and what is left open; for what changed in detail see
 [../CHANGES.md](../CHANGES.md) and `git log`.
 
+## 2026-12-27 — upstream review to ab9a73a
+
+- Nine voron00 commits read and merged keeping our tree (`-s ours`). Taken: the parentheses of `DOBJ_HANDLE_MAX` (`DOBJ_HANDLE_MAX - 1` was 1024, not 2047, so the free DObj count started at half), a script int64 converted whole to a float in `Scr_GetFloat` and `Scr_CastVector`, and the `volatile` store of `Com_Crash_f`. `script_vm_test.py` covers the int64.
+- Rejected: `aa10636`'s `memset( result, 0, sizeof( result[2] ) )` in `BG_ParseConditionBits`, which clears 4 of the 8 bytes; `7c0c232`, an `int64_t` that grows every script value on 32-bit builds and is printed with `%li`; `e3519c8`, `volatile` on nearly all of `VM_Execute`'s locals, where ours marks the ones that cross the `longjmp`; their CI workflow; the enum and yacc cleanups, with the same values.
+- Already here: the Windows x64 script VM and the room for an animation reference (`b42d496`, `eca08b4`).
+
 ## 2026-12-20 — v1.0.0-rc3 released
 
 - Third release candidate, the first with the 64-bit Linux 1.3 Plus server (with `plus.cfg`), since the OpenCoD2-Plus client is published; seven archives packed by hand from the `master` CI run at `73ee314`, the same `src/` as the tag (`b0d0466`, which adds only `plus.cfg`). The x64 1.0, 1.3 and Plus binaries and the x86 1.3 one passed the smoke test; uploaded checksums verified.
