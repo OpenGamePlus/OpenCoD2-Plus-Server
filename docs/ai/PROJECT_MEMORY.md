@@ -5,6 +5,12 @@ rewritten, at most three bullets each. It records why work mattered, what was
 rejected and what is left open; for what changed in detail see
 [../CHANGES.md](../CHANGES.md) and `git log`.
 
+## 2026-12-27 — v1.0.0-rc5 released, with arm64
+
+- Fifth release candidate, hours after rc4, meant for the public: it adds the Windows Plus downloads and the first arm64 binaries. Thirteen archives packed by hand from the `dev` CI run at `fa6c89f`, the tagged commit; all passed the smoke test from the packed archives, on Windows except for the checks that need Unix signals or the server's standard output.
+- CI builds arm64 on GitHub's native ARM runner, on the same Ubuntu as the other Linux builds, so it needs glibc 2.38: Raspberry Pi OS on Debian 12 must build from source. The arm64 archives passed smoke, bots and downloads under emulation only.
+- Not tried: this code on a real Raspberry Pi, and a full match with several players on any 64-bit Windows or arm64 server.
+
 ## 2026-12-27 — network input fuzzed, Plus downloads on Windows
 
 - `scripts/fuzz/` runs libFuzzer inside a whole server ([testing.md](../development/testing.md#fuzzing-the-network-input)), chosen over a Rust port of the engine as the cheap way to look for memory errors. No findings with the final harness in 10 minutes of 8 processes on each of 1.0, 1.3 and 1.3 Plus. The first harness was also clean and proved nothing: it missed a size check removed on purpose, because its voice came from another address and its players were spectators. The final one finds that, a removed fragment check and a removed menu index check.
