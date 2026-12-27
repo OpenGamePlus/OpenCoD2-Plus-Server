@@ -629,6 +629,12 @@ float Scr_GetFloat( unsigned long index )
 		return (float)value->u.intValue;
 	}
 
+	// cast to float
+	if ( value->type == VAR_INT64 )
+	{
+		return (float)value->u.int64Value;
+	}
+
 	if ( value->type != VAR_FLOAT )
 	{
 		scrVarPub.error_index = index + 1;

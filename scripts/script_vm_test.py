@@ -8,6 +8,7 @@ own _callbacksetup.gsc with one line added (as http_test.py does); it writes
 VMTEST lines to games_mp.log, which are checked here. A switch that falls off
 its last case runs OP_endswitch, which skips the case table: 12 bytes a case
 on Win64, 16 on Linux x64. memory_int_set writes 4 bytes, not a long's 8.
+An int64 goes whole into a vector or a float argument.
 getSubStr, getArrayKeys, openfile and fgetarg get the arguments that read or
 wrote out of bounds. Exits with 0 when every check passes.
 """
@@ -43,6 +44,10 @@ main()
 	memory_memset(p, 255, 8);
 	memory_int_set(p, 5);
 	logprint("VMTEST memory " + memory_int_get(p) + " " + memory_int_get(p + 4) + "\n");
+	big = (p - p + 5) * 1000000000; // an int64, over 32 bits on a 64-bit build
+	v = (big, 0, 0);
+	logprint("VMTEST int64vector " + (v[0] == float(big)) + "\n");
+	logprint("VMTEST int64param " + (sin(p - p + 90) > 0.9) + "\n");
 	memory_free(p);
 
 	s = "";
@@ -116,6 +121,8 @@ def main():
         # i = 0 runs every case, 1 the last two, 2 the last; each falls off the end
         check('switch falls off its last case', lines.get('switch') == 'VMTEST switch 3321', lines.get('switch'))
         check('memory_int_set writes 4 bytes', lines.get('memory') == 'VMTEST memory 5 -1', lines.get('memory'))
+        check('an int64 goes whole into a vector', lines.get('int64vector') == 'VMTEST int64vector 1', lines.get('int64vector'))
+        check('an int64 is a float argument', lines.get('int64param') == 'VMTEST int64param 1', lines.get('int64param'))
         # an error leaves the builtin's result undefined; the thread goes on outside developer mode
         check('getSubStr keeps room for its terminator and its start in the string',
               lines.get('substr') == 'VMTEST substr 0 1023 0', lines.get('substr'))
