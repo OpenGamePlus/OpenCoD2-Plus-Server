@@ -11,7 +11,8 @@ on Win64, 16 on Linux x64. memory_int_set writes 4 bytes, not a long's 8.
 An int64 goes whole into a vector or a float argument.
 getSubStr, getArrayKeys, openfile and fgetarg get the arguments that read or
 wrote out of bounds. playLoopedFx refuses an effect id outside 1..63 and
-clonePlayer a player without a model, which crashed the server. Exits with 0 when every check passes.
+clonePlayer a player without a model, which crashed the server. SQL text that
+would run the script string pool out is refused. Exits with 0 when every check passes.
 """
 import argparse, os, re, subprocess, sys, tempfile
 
@@ -66,13 +67,46 @@ main()
 	logprint("VMTEST fileio [" + fgetarg(f, 0) + "] " + g + "\n");
 	closefile(f);
 
+	s = "'";
+	for (i = 0; i < 15; i++)
+		s += s;
+	logprint("VMTEST escape " + isDefined(sqlite_escape_string(s)) + " " + sqlite_escape_string("it's") + "\n");
+
+	rows = "WITH RECURSIVE c(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM c WHERE n<";
+	db = sqlite_open("vmtest.db");
+	big = sqlite_query(db, rows + "400) SELECT n || hex(zeroblob(1000)) FROM c");
+	for (i = 0; i < 20; i++) // each fails after 40 rows, which it must give back
+		sqlite_query(db, rows + "40) SELECT n || hex(zeroblob(1000)) || (CASE WHEN n = 40 THEN abs(-9223372036854775807 - 1) ELSE '' END) FROM c");
+	small = sqlite_query(db, rows + "50) SELECT n || hex(zeroblob(1000)) FROM c");
+	logprint("VMTEST sqlrows " + isDefined(big) + " " + small.size + "\n");
+	small = undefined;
+	level.asyncrows = "none";
+	columns = "n"; // 128 rows and 255 characters a cell are delivered at most
+	for (i = 0; i < 20; i++)
+		columns += ", n || '-" + i + "' || hex(zeroblob(200))";
+	async_sqlite_create_query(db, rows + "128) SELECT " + columns + " FROM c", ::asyncBig);
+	async_sqlite_create_query(db, rows + "50) SELECT n || hex(zeroblob(200)) FROM c", ::asyncSmall);
+
 	logprint("VMTEST loopedfx " + isDefined(playLoopedFx(1, 1, (0, 0, 0))) + " " + isDefined(playLoopedFx(0, 1, (0, 0, 0))) + " " + isDefined(playLoopedFx(64, 1, (0, 0, 0))) + "\n");
 
 	wait 4; // sv_reconnectlimit refuses the first test client for 3 s
 	bot = addtestclient(); // a spectator has no model yet
+	async_sqlite_checkdone();
+	logprint("VMTEST asyncrows " + level.asyncrows + "\n");
+	sqlite_close(db);
 	logprint("VMTEST clone " + isPlayer(bot) + " " + isDefined(bot clonePlayer(1000)) + "\n");
 
 	logprint("VMTEST end\n");
+}
+
+asyncBig(rows)
+{
+	level.asyncrows = "big";
+}
+
+asyncSmall(rows)
+{
+	level.asyncrows += " small " + rows.size;
 }
 '''
 
@@ -137,6 +171,10 @@ def main():
         check('getArrayKeys takes arrays only', lines.get('arraykeys') == 'VMTEST arraykeys 0 0 2', lines.get('arraykeys'))
         check('fgetarg before freadln reads nothing freed; a busy read slot is refused',
               lines.get('fileio') == 'VMTEST fileio [] -1', lines.get('fileio'))
+        # the string pool holds 512 KB; running out of it ends the map
+        check('sqlite_escape_string refuses a result over 64 KB', lines.get('escape') == "VMTEST escape 0 it''s", lines.get('escape'))
+        check('sqlite_query refuses more text than the string pool has', lines.get('sqlrows') == 'VMTEST sqlrows 0 50', lines.get('sqlrows'))
+        check('an async query with too much text gets no callback', lines.get('asyncrows') == 'VMTEST asyncrows none small 50', lines.get('asyncrows'))
         check('playLoopedFx takes effect ids 1 to 63 only', lines.get('loopedfx') == 'VMTEST loopedfx 1 0 0', lines.get('loopedfx'))
         check('clonePlayer refuses a player without a model', lines.get('clone') == 'VMTEST clone 1 0', lines.get('clone'))
         if failures:

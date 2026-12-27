@@ -127,6 +127,12 @@ const char *stackGetParamTypeAsString(int param);
 int stackGetParams(const char *params, ...);
 void stackError(const char *format, ...);
 
+// The longest string a script can hold: the engine's allocator ends the map at 64 KB
+#define STACK_MAX_STRING 65000
+bool stackStringFits(const char *text);
+bool stackHoldString(const char *text, unsigned int *id);
+void stackPushHeldString(unsigned int id);
+
 int stackGetParamInt(int param, int *value);
 int stackGetParamInt64(int param, intptr_t *value);
 int stackGetParamFunction(int param, int *value);

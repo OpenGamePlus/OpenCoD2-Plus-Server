@@ -658,6 +658,54 @@ void stackError(const char *format, ...)
 	Scr_Error(errorMessage);
 }
 
+extern scrMemTreeGlob_t scrMemTreeGlob;
+
+// 64 of the string pool's 512 KB stay free for the game's own strings
+#define STRING_POOL_RESERVE (MEMORY_NODE_COUNT / 8)
+
+// Text from outside the scripts (HTTP, WebSocket, SQL) is checked before it is
+// pushed, as running out of the string pool ends the map
+bool stackStringFits(const char *text)
+{
+	size_t len = strlen(text);
+
+	if (len > STACK_MAX_STRING)
+		return false;
+
+	// the pool hands out powers of two of 8-byte nodes
+	int size = MT_GetSize(len + 1 + REFSTRING_STRING_OFFSET);
+
+	if (scrMemTreeGlob.totalAllocBuckets + (1 << size) <= MEMORY_NODE_COUNT - STRING_POOL_RESERVE)
+	{
+		for (; size <= MEMORY_NODE_BITS; size++)
+		{
+			if (scrMemTreeGlob.head[size])
+				return true;
+		}
+	}
+
+	// a string the pool already has costs nothing
+	return SL_FindString(text) != 0;
+}
+
+// Puts text in the pool ahead of its push, as a result must be known to fit
+// before any of it is pushed: a script error does not take pushed values back.
+// SL_RemoveRefToString(*id) releases it.
+bool stackHoldString(const char *text, unsigned int *id)
+{
+	if (!stackStringFits(text))
+		return false;
+
+	*id = SL_GetString(text, 0);
+	return true;
+}
+
+void stackPushHeldString(unsigned int id)
+{
+	stackPushString(SL_ConvertToString(id));
+	SL_RemoveRefToString(id);
+}
+
 int stackGetParams(const char *params, ...)
 {
 	va_list args;

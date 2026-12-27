@@ -5,6 +5,12 @@ rewritten, at most three bullets each. It records why work mattered, what was
 rejected and what is left open; for what changed in detail see
 [../CHANGES.md](../CHANGES.md) and `git log`.
 
+## 2026-12-27 — text from outside checked against the string pool
+
+- The pool is 512 KB in powers of two of 8 bytes, so eight HTTP bodies of 65000 bytes that a script keeps ended the map. `stackStringFits` (`gsc.cpp`) keeps 64 KB free; HTTP, WebSocket, SQLite and MySQL text goes through it. On the previous build the new checks of `script_vm_test.py` end the map.
+- `stackError` after a push does not take the pushed values back: `Scr_ClearOutParams` drops only the arguments, so the array stays on the stack and its strings in the pool. `sqlite_query` leaked that way on a query that failed halfway. Results are now held first (`stackHoldString`) and pushed once all of them fit.
+- An escaped string is refused, not cut, as half an escaped quote would open the SQL string. Not run: the MySQL functions (no client library here, only compiled) and the drop of a WebSocket message after 10 s. Left open: JSON and the count of strings and variables, in [../roadmap/debt.md](../roadmap/debt.md).
+
 ## 2026-12-27 — four leftovers of the November audit
 
 - `clonePlayer` on a player without a DObj was a crash any script could cause (signal 11 on the previous build in `script_vm_test.py`), not only a missing check; `playLoopedFx` now takes the ids `playFxOnTag` takes. `downloadingWWW` stayed set after a redirect, so a message from an older map never got a gamestate; `www_plus_test.py` fails there on the previous build.

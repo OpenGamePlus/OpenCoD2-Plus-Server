@@ -5,6 +5,7 @@
 #include "mysql/include/mysql.h"
 
 #include <string>
+#include <vector>
 
 #define MAX_MYSQL_TASKS 512
 
@@ -598,18 +599,45 @@ void gsc_mysql_fetch_row()
 		return;
 	}
 
-	stackPushArray();
+	bool fits = true;
 
-	int numfields = mysql_num_fields((MYSQL_RES *)result);
-	for (int i=0; i<numfields; i++)
+	// the vector has a scope of its own, as stackError leaves with a longjmp
 	{
-		// a string of 64 KB would end the map
-		if (row[i] == NULL)
-			stackPushUndefined();
-		else
-			stackPushString(std::string(row[i], strnlen(row[i], 64999)).c_str());
+		int numfields = mysql_num_fields((MYSQL_RES *)result);
+		std::vector<unsigned int> held(numfields); // 0 is a NULL
 
-		stackPushArrayLast();
+		for (int i=0; fits && i<numfields; i++)
+		{
+			// a string of 64 KB would end the map
+			if (row[i] != NULL)
+				fits = stackHoldString(std::string(row[i], strnlen(row[i], 64999)).c_str(), &held[i]);
+		}
+
+		if (fits)
+			stackPushArray();
+
+		for (int i=0; i<numfields; i++)
+		{
+			if (!fits)
+			{
+				if (held[i])
+					SL_RemoveRefToString(held[i]);
+				continue;
+			}
+
+			if (held[i])
+				stackPushHeldString(held[i]);
+			else
+				stackPushUndefined();
+
+			stackPushArrayLast();
+		}
+	}
+
+	if (!fits)
+	{
+		stackError("gsc_mysql_fetch_row() not enough script string memory for the row");
+		stackPushUndefined();
 	}
 }
 
@@ -646,6 +674,16 @@ void gsc_mysql_real_escape_string()
 
 	char *to = (char *) malloc(strlen(str) * 2 + 1);
 	mysql_real_escape_string((MYSQL *)mysql, to, str, strlen(str));
+
+	// not cut short: half an escaped quote would end the SQL string
+	if (!stackStringFits(to))
+	{
+		free(to);
+		stackError("gsc_mysql_real_escape_string() result is over %d characters or the script string memory", STACK_MAX_STRING);
+		stackPushUndefined();
+		return;
+	}
+
 	stackPushString(to);
 	free(to);
 }

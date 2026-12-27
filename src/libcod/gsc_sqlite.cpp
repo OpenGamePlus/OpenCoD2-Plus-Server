@@ -400,6 +400,24 @@ static void async_sqlite_deliver(async_sqlite_task *task)
 			return;
 	}
 
+	std::vector<unsigned int> held;
+
+	for (size_t i = 0; i < task->cells.size(); i++)
+	{
+		unsigned int id;
+
+		if (!stackHoldString(task->cells[i].c_str(), &id))
+		{
+			for (size_t j = 0; j < held.size(); j++)
+				SL_RemoveRefToString(held[j]);
+
+			Com_Printf("gsc_async_sqlite_checkdone() not enough script string memory for the result of '%s'\n", task->query.c_str());
+			return;
+		}
+
+		held.push_back(id);
+	}
+
 	if (task->hasargument)
 	{
 		switch(task->valueType)
@@ -441,7 +459,7 @@ static void async_sqlite_deliver(async_sqlite_task *task)
 
 		for (int x = 0; x < task->columns; x++)
 		{
-			stackPushString(task->cells[i * task->columns + x].c_str());
+			stackPushHeldString(held[i * task->columns + x]);
 			stackPushArrayLast();
 		}
 
@@ -686,6 +704,50 @@ void gsc_sqlite_open()
 	stackPushInt64((intptr_t)db);
 }
 
+// Runs the statement and holds its cells, row after row. Returns false with the
+// reason in error and nothing held.
+static bool sqlite_hold_rows(sqlite3 *db, sqlite3_stmt *statement, std::vector<unsigned int> &held, char *error, int size)
+{
+	int result;
+
+	while ((result = sqlite3_step(statement)) == SQLITE_ROW)
+	{
+		for (int i = 0; i < sqlite3_column_count(statement); i++)
+		{
+			const char *text = reinterpret_cast<const char*>(sqlite3_column_text(statement, i));
+			std::string cell;
+			unsigned int id;
+
+			// NULL as "", like the async queries, so later columns keep their index;
+			// a string of 64 KB would end the map
+			if (text != NULL)
+				cell.assign(text, strnlen(text, SQLITE_MAX_CELL_LENGTH));
+
+			if (!stackHoldString(cell.c_str(), &id))
+			{
+				I_strncpyz(error, "not enough script string memory for the result", size);
+				break;
+			}
+
+			held.push_back(id);
+		}
+
+		if (error[0])
+			break;
+	}
+
+	if (result == SQLITE_DONE)
+		return true;
+
+	if (!error[0])
+		I_strncpyz(error, sqlite3_errmsg(db), size);
+
+	for (size_t i = 0; i < held.size(); i++)
+		SL_RemoveRefToString(held[i]);
+
+	return false;
+}
+
 void gsc_sqlite_query()
 {
 	intptr_t db;
@@ -726,47 +788,43 @@ void gsc_sqlite_query()
 		return;
 	}
 
-	stackPushArray();
+	char error[COD2_MAX_STRINGLENGTH] = "";
+	bool done;
 
-	result = sqlite3_step(statement);
-
-	while (result != SQLITE_DONE)
+	// the vector has a scope of its own, as stackError leaves with a longjmp
 	{
-		if (result == SQLITE_ROW)
+		std::vector<unsigned int> held;
+
+		done = sqlite_hold_rows((sqlite3 *)db, statement, held, error, sizeof(error));
+
+		if (done)
 		{
+			size_t columns = sqlite3_column_count(statement);
+
 			stackPushArray();
 
-			for (int i = 0; i < sqlite3_column_count(statement); i++)
+			for (size_t i = 0; i < held.size(); i += columns)
 			{
-				const unsigned char *text = sqlite3_column_text(statement, i);
+				stackPushArray();
 
-				// NULL as "", like the async queries, so later columns keep their index;
-				// a string of 64 KB would end the map
-				if (text != NULL)
-					stackPushString(std::string(reinterpret_cast<const char*>(text), strnlen(reinterpret_cast<const char*>(text), SQLITE_MAX_CELL_LENGTH)).c_str());
-				else
-					stackPushString("");
+				for (size_t x = 0; x < columns; x++)
+				{
+					stackPushHeldString(held[i + x]);
+					stackPushArrayLast();
+				}
 
 				stackPushArrayLast();
 			}
-
-			stackPushArrayLast();
 		}
-		else
-		{
-			char error[COD2_MAX_STRINGLENGTH];
-
-			I_strncpyz(error, sqlite3_errmsg((sqlite3 *)db), sizeof(error));
-			sqlite3_finalize(statement);
-			stackError("gsc_sqlite_query() failed to execute query: %s", error);
-			stackPushUndefined();
-			return;
-		}
-
-		result = sqlite3_step(statement);
 	}
 
 	sqlite3_finalize(statement);
+
+	if (!done)
+	{
+		stackError("gsc_sqlite_query() failed to execute query: %s", error);
+		stackPushUndefined();
+	}
 }
 
 void gsc_sqlite_close()
@@ -809,6 +867,15 @@ void gsc_sqlite_escape_string()
 	}
 
 	char *result = sqlite3_mprintf("%q", string);
+
+	// not cut short: half an escaped quote would end the SQL string
+	if (!result || !stackStringFits(result))
+	{
+		sqlite3_free(result);
+		stackError("gsc_sqlite_escape_string() result is over %d characters or the script string memory", STACK_MAX_STRING);
+		stackPushUndefined();
+		return;
+	}
 
 	stackPushString(result);
 	sqlite3_free(result);

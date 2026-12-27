@@ -56,6 +56,7 @@ main()
 	httpTests();
 	wsTests();
 	floodTests();
+	poolTests();
 	stale("stale1", "phase1 done");
 }
 
@@ -78,6 +79,50 @@ floodTests()
 	log("flood count=" + level.flood_count);
 	webSocketClose(id);
 	wait 0.5;
+}
+
+// the script string pool holds 512 KB, and running out of it ends the map
+poolTests()
+{
+	level.pool_kept = [];
+	level.pool_errors = 0;
+	level.pool_error = "";
+	for(i = 0; i < 12; i++)
+		httpFetch(level.ht_http + "/fill" + i, "GET", "", "", 10, ::poolDone, ::poolError);
+	for(i = 0; level.pool_kept.size + level.pool_errors < 12 && i < 200; i++)
+		wait 0.05;
+	log("pool http kept=" + (level.pool_kept.size > 0) + " all=" + (level.pool_kept.size + level.pool_errors) + " " + level.pool_error);
+	level.pool_kept = [];
+
+	level.pool_messages = 0;
+	id = webSocketConnect(level.ht_ws + "/fill", "", ::floodNothing, ::poolMessage, ::floodClose, ::floodError, 0, 0);
+	for(i = 0; level.pool_messages < 15 && i < 200; i++)
+	{
+		wait 0.05;
+		if(i % 10 == 9)
+			level.pool_kept = [];
+	}
+	log("pool ws count=" + level.pool_messages);
+	level.pool_kept = [];
+	webSocketClose(id);
+	wait 1;
+}
+
+poolDone(status, body, headers)
+{
+	level.pool_kept[level.pool_kept.size] = body;
+}
+
+poolError(error)
+{
+	level.pool_errors++;
+	level.pool_error = error;
+}
+
+poolMessage(text)
+{
+	level.pool_messages++;
+	level.pool_kept[level.pool_kept.size] = text;
 }
 
 floodNothing()
@@ -486,6 +531,8 @@ class HttpHandler(http.server.BaseHTTPRequestHandler):
                 self.chunked([b'part1-', b'part2-', b'part3'])
             elif path == '/max':
                 self.reply(200, b'm' * 65000)
+            elif path.startswith('/fill'):
+                self.reply(200, path[5:].encode() + b'p' * 60000)
             elif path == '/big':
                 self.reply(200, b'x' * 70000)
             elif path == '/bigchunked':
@@ -633,6 +680,10 @@ class WsHandler(socketserver.BaseRequestHandler):
             frame = ws_frame(1, b'f' * 60000)
             for i in range(100):
                 self.sock.sendall(frame)
+
+        elif self.path == '/fill':
+            # under the 1 MB that queue, all different
+            self.sock.sendall(b''.join(ws_frame(1, b'%d' % i + b'p' * 60000) for i in range(15)))
 
         send = lambda op, payload, fin=True: self.sock.sendall(ws_frame(op, payload, fin))
         while True:
@@ -945,6 +996,13 @@ def main():
         check('ws flood dropped over 1 MB queued', m is not None and 0 < int(m.group(1)) < 100
               and re.search(r'webSocket ws://[^ ]*/flood: dropped \d+ messages', console) is not None, flood)
         check('ws flood had no errors', not [l for l in lines if l.startswith('flood error')])
+
+        pool = next((l for l in lines if l.startswith('pool http ')), '')
+        check('http bodies past the string pool go to onError',
+              pool == 'pool http kept=1 all=12 Not enough script string memory', pool)
+        pool = next((l for l in lines if l.startswith('pool ws ')), '')
+        check('ws messages wait for the string pool', pool == 'pool ws count=15'
+              and re.search(r'webSocket ws://[^ ]*/fill: not enough script string memory', console) is not None, pool)
 
         # map change and fast_restart
         for phase, tag, since in (('phase2', 'stale1', map_changed), ('phase3', 'stale2', restarted)):

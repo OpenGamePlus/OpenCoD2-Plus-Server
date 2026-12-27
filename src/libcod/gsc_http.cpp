@@ -35,6 +35,7 @@
 // the STL before the engine headers
 #include "net_http.hpp"
 #include <deque>
+#include <vector>
 
 #include "gsc_http.hpp"
 
@@ -53,6 +54,7 @@
 #define WS_MAX_EVENTS 1024
 #define WS_MAX_INCOMING_BYTES (1024 * 1024)
 #define WS_EVENTS_PER_FRAME 64
+#define WS_STRING_WAIT 10000
 
 static dvar_t *sv_httpAllowedHosts;
 static dvar_t *sv_httpCaFile;
@@ -124,6 +126,7 @@ struct ws_conn_t
 	int onMessage;
 	int onClose;
 	int onError;
+	int64_t waitingSince; // for script string memory, 0 when not
 	// http_mutex
 	int refs;
 	bool connected;
@@ -301,16 +304,44 @@ void gsc_http_fetch()
 	http_jobs = job;
 }
 
-static void Http_Deliver(http_job_t *job, const char *timeoutError)
+static void Http_Deliver(http_job_t *job, const char *error)
 {
+	std::vector<unsigned int> held;
+	unsigned int id;
+
 	if ( !Scr_IsSystemActive() || libcodLevelGeneration != job->levelId )
 		return;
 
-	if ( timeoutError || !job->res.error.empty() )
+	if ( !error && !job->res.error.empty() )
+		error = job->res.error.c_str();
+
+	if ( !error && job->onDone )
+	{
+		bool fits = stackHoldString(job->res.body.c_str(), &id);
+		if ( fits )
+			held.push_back(id);
+
+		for ( size_t i = 0; fits && i < job->res.headers.size() * 2; i++ )
+		{
+			const std::pair<std::string, std::string> &header = job->res.headers[i / 2];
+			fits = stackHoldString(i % 2 ? header.second.c_str() : header.first.c_str(), &id);
+			if ( fits )
+				held.push_back(id);
+		}
+
+		if ( !fits )
+		{
+			error = "Not enough script string memory";
+			for ( size_t i = 0; i < held.size(); i++ )
+				SL_RemoveRefToString(held[i]);
+		}
+	}
+
+	if ( error )
 	{
 		if ( job->onError )
 		{
-			stackPushString(timeoutError ? timeoutError : job->res.error.c_str());
+			stackPushString(error);
 			short ret = Scr_ExecThread(job->onError, 1);
 			Scr_FreeThread(ret);
 		}
@@ -334,6 +365,8 @@ static void Http_Deliver(http_job_t *job, const char *timeoutError)
 	}
 	stackPushString(job->res.body.c_str());
 	stackPushInt(job->res.status);
+	for ( size_t i = 0; i < held.size(); i++ )
+		SL_RemoveRefToString(held[i]);
 	short ret = Scr_ExecThread(job->onDone, 3);
 	Scr_FreeThread(ret);
 }
@@ -710,6 +743,7 @@ void gsc_websocket_connect()
 	ws->outgoingBytes = 0;
 	ws->incomingBytes = 0;
 	ws->droppedMessages = 0;
+	ws->waitingSince = 0;
 
 	if ( !Http_StartThread(Ws_Worker, ws) )
 	{
@@ -861,10 +895,15 @@ static void Ws_RunFrame()
 		for ( int j = 0; j < WS_EVENTS_PER_FRAME; j++ )
 		{
 			ws_event_t ev;
+			bool noRoom = false;
 
 			pthread_mutex_lock(&http_mutex);
 			bool have = !ws->events.empty();
-			if ( have )
+			if ( have && ws->events.front().type == WS_EVENT_MESSAGE && ws->onMessage )
+				noRoom = !stackStringFits(ws->events.front().text.c_str());
+			// a message waits until the script frees some strings, but not forever
+			bool wait = noRoom && ( !ws->waitingSince || NetHttp_Milliseconds() - ws->waitingSince < WS_STRING_WAIT );
+			if ( have && !wait )
 			{
 				ws_event_t &front = ws->events.front();
 				ev.type = front.type;
@@ -879,6 +918,24 @@ static void Ws_RunFrame()
 
 			if ( !have )
 				break;
+
+			if ( noRoom )
+			{
+				if ( !ws->waitingSince )
+				{
+					ws->waitingSince = NetHttp_Milliseconds();
+					Com_Printf("webSocket %s: not enough script string memory, messages wait\n", ws->logUrl.c_str());
+				}
+				if ( wait )
+					break;
+
+				pthread_mutex_lock(&http_mutex);
+				ws->droppedMessages++;
+				pthread_mutex_unlock(&http_mutex);
+				continue;
+			}
+			if ( ev.type == WS_EVENT_MESSAGE )
+				ws->waitingSince = 0;
 
 			if ( ev.type == WS_EVENT_FINISHED )
 			{
