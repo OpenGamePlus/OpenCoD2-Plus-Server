@@ -1189,9 +1189,6 @@ gotnewcl:
 
 	SV_UserinfoChanged( newcl );
 
-	// DHM - Nerve :: Clear out firstPing now that client is connected
-	svs.challenges[i].firstPing = 0;
-
 	// send the connect packet to the client
 #ifdef COD2_PLUS
 	newcl->plusVersion = atoi( Info_ValueForKey( userinfo, "plus" ) );
@@ -2069,6 +2066,7 @@ void SV_SendClientGameState( client_t *client )
 	Com_DPrintf( "Going from CS_CONNECTED to CS_PRIMED for %s\n", client->name );
 	client->state = CS_PRIMED;
 	client->pureAuthentic = 0;
+	client->downloadingWWW = qfalse; // the redirect is over: SV_ExecuteClientMessage checks the serverId again
 
 	// when we receive the first packet from the client, we will
 	// notice that it is from a different serverid and that the
@@ -2547,16 +2545,17 @@ static void SV_WWWDownload_f( client_t *cl )
 
 	subcmd = SV_Cmd_Argv(1);
 
-	// only accept wwwdl commands for clients which we first flagged as wwwdl ourselves
-	if ( !cl->downloadingWWW )
+	// only accept wwwdl commands for clients which we first flagged as wwwdl ourselves;
+	// chkfail comes after the gamestate that ends the redirect
+	if ( !cl->downloadingWWW && Q_stricmp( subcmd, "chkfail" ) )
 	{
 		Com_Printf("SV_WWWDownload: unexpected wwwdl '%s' for client '%s'\n", subcmd, cl->name);
 		SV_DropClient(cl, "PC_PATCH_1_1_UNEXPECTEDDOWLOADMESSAGE");
 		return;
 	}
 
-	// New: downloadingWWW stays set, so a client in the game could send ack then
-	// fail and be sent a gamestate, running ClientBegin again (as donedl did)
+	// New: a client in the game could send chkfail and be sent a gamestate,
+	// running ClientBegin again (as donedl did)
 	if ( cl->state == CS_ACTIVE )
 		return;
 

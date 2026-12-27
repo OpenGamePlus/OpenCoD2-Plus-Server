@@ -45,6 +45,30 @@ def fail_then_udp(port, server_id, name):
         client.close()
 
 
+def after_redirect(port, server_id, name):
+    """A client that finishes a redirected download and gets its gamestate; returns
+    (a message from an older map gets a gamestate again, what a download gets
+    after wwwdl chkfail, which the client sends once it compares its iwds)."""
+    client = cod2client.Client(port)
+    try:
+        assert client.connect(118, 'wwwdone') is None
+        assert client.request_gamestate(server_id)
+        client.download(server_id, name)
+        assert client.redirects
+        client.command(server_id, 'wwwdl ack')
+        count = client.state.gamestate_count
+        client.commands(server_id, ['wwwdl done', 'donedl'])
+        for sequence, data in client.receive(2.0):
+            client._parse(sequence, data)
+        assert client.state.gamestate_count > count
+        client.command(server_id, 'wwwdl chkfail')
+        udp = client.download(server_id, name, 3.0)
+        client.command(server_id, 'stopdl')
+        return client.request_gamestate(server_id), udp
+    finally:
+        client.close()
+
+
 def http(port, request, source='127.0.0.1', timeout=15.0):
     """Sends a raw request over TCP and returns all the server sent, or None if refused."""
     try:
@@ -319,6 +343,9 @@ def main():
                 red, reply = fail_then_udp(port, sid, MOD)
                 check('fail without ack falls back to udp', len(red) == 1 and b'PK\x03\x04' in reply
                       and b'UNEXPECTEDDOWLOADMESSAGE' not in open(log_path, 'rb').read(), f'{red} {len(reply)} bytes')
+                resent, reply = after_redirect(port, sid, MOD)
+                check('old map message after a redirect gets the gamestate', resent)
+                check('chkfail after done falls back to udp', b'PK\x03\x04' in reply, f'{len(reply)} bytes')
                 for name in ('main/zz_svr_www.iwd', 'main/iw_00.iwd'):
                     reply, red = ask(port, sid, name)
                     check('svr refused ' + name, REFUSED in reply and not red, str(red))
