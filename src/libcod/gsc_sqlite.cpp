@@ -401,17 +401,19 @@ static void async_sqlite_deliver(async_sqlite_task *task)
 	}
 
 	std::vector<unsigned int> held;
+	// the array, and for each row its array, its place in the first one and its cells
+	bool fits = stackVariablesFit(1 + (task->columns ? task->cells.size() / task->columns : 0) * 2 + task->cells.size());
 
 	for (size_t i = 0; i < task->cells.size(); i++)
 	{
 		unsigned int id;
 
-		if (!stackHoldString(task->cells[i].c_str(), &id))
+		if (!fits || !stackHoldString(task->cells[i].c_str(), &id))
 		{
 			for (size_t j = 0; j < held.size(); j++)
 				SL_RemoveRefToString(held[j]);
 
-			Com_Printf("gsc_async_sqlite_checkdone() not enough script string memory for the result of '%s'\n", task->query.c_str());
+			Com_Printf("gsc_async_sqlite_checkdone() not enough script memory for the result of '%s'\n", task->query.c_str());
 			return;
 		}
 
@@ -725,7 +727,7 @@ static bool sqlite_hold_rows(sqlite3 *db, sqlite3_stmt *statement, std::vector<u
 
 			if (!stackHoldString(cell.c_str(), &id))
 			{
-				I_strncpyz(error, "not enough script string memory for the result", size);
+				I_strncpyz(error, "not enough script memory for the result", size);
 				break;
 			}
 
@@ -737,9 +739,14 @@ static bool sqlite_hold_rows(sqlite3 *db, sqlite3_stmt *statement, std::vector<u
 	}
 
 	if (result == SQLITE_DONE)
-		return true;
+	{
+		// the array, and for each row its array, its place in the first one and its cells
+		if (stackVariablesFit(1 + (held.empty() ? 0 : held.size() / sqlite3_column_count(statement)) * 2 + held.size()))
+			return true;
 
-	if (!error[0])
+		I_strncpyz(error, "not enough script memory for the result", size);
+	}
+	else if (!error[0])
 		I_strncpyz(error, sqlite3_errmsg(db), size);
 
 	for (size_t i = 0; i < held.size(); i++)

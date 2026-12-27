@@ -659,9 +659,42 @@ void stackError(const char *format, ...)
 }
 
 extern scrMemTreeGlob_t scrMemTreeGlob;
+extern scrStringGlob_t scrStringGlob;
+extern scrVarGlob_t scrVarGlob;
 
 // 64 of the string pool's 512 KB stay free for the game's own strings
 #define STRING_POOL_RESERVE (MEMORY_NODE_COUNT / 8)
+// and so do 256 of its 16384 entries, and 4096 of the 65536 script variables
+#define STRING_ENTRY_RESERVE 256
+#define VARIABLE_RESERVE 4096
+
+// The free entries are a list, so this looks only as far as it needs to
+static bool stackStringEntryFits()
+{
+	unsigned int index = 0;
+
+	for (int i = 0; i <= STRING_ENTRY_RESERVE; i++)
+	{
+		index = scrStringGlob.hashTable[index].status_next & HASH_NEXT_MASK;
+
+		if (!index)
+			return false;
+	}
+
+	return true;
+}
+
+// An array takes a variable, and so does each of its elements
+bool stackVariablesFit(size_t count)
+{
+	unsigned int index = scrVarGlob.variableList[0].u.next;
+
+	// the free list, as AllocVariable takes from it
+	for (count += VARIABLE_RESERVE; index && count; count--)
+		index = scrVarGlob.variableList[scrVarGlob.variableList[index].hash.id].u.next;
+
+	return count == 0;
+}
 
 // Text from outside the scripts (HTTP, WebSocket, SQL) is checked before it is
 // pushed, as running out of the string pool ends the map
@@ -675,7 +708,7 @@ bool stackStringFits(const char *text)
 	// the pool hands out powers of two of 8-byte nodes
 	int size = MT_GetSize(len + 1 + REFSTRING_STRING_OFFSET);
 
-	if (scrMemTreeGlob.totalAllocBuckets + (1 << size) <= MEMORY_NODE_COUNT - STRING_POOL_RESERVE)
+	if (scrMemTreeGlob.totalAllocBuckets + (1 << size) <= MEMORY_NODE_COUNT - STRING_POOL_RESERVE && stackStringEntryFits())
 	{
 		for (; size <= MEMORY_NODE_BITS; size++)
 		{

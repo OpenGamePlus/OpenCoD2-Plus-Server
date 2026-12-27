@@ -14,7 +14,7 @@ wrote out of bounds. playLoopedFx refuses an effect id outside 1..63 and
 clonePlayer a player without a model, which crashed the server. SQL text that
 would run the script string pool out is refused. Exits with 0 when every check passes.
 """
-import argparse, os, re, subprocess, sys, tempfile
+import argparse, json, os, re, subprocess, sys, tempfile
 
 from install_bots import read_game_script
 from smoke_test import free_port, log_lines, wait_for
@@ -87,6 +87,37 @@ main()
 	async_sqlite_create_query(db, rows + "128) SELECT " + columns + " FROM c", ::asyncBig);
 	async_sqlite_create_query(db, rows + "50) SELECT n || hex(zeroblob(200)) FROM c", ::asyncSmall);
 
+	kept = []; // files of 200 KB, two of which fit
+	for (i = 0; i < 4; i++)
+		kept[i] = json_load("scriptdata/big" + i + ".json");
+	job = json_load_async("scriptdata/big3.json");
+	while (!json_async_done().size)
+		wait 0.05;
+	logprint("VMTEST jsontext " + isDefined(kept[0]) + " " + isDefined(kept[3]) + " " + isDefined(json_async_result(job)) + " " + isDefined(json_parse("[1,[2,\"x\"]]")) + "\n");
+	kept = undefined;
+	kept = json_load("scriptdata/big3.json");
+	logprint("VMTEST jsonagain " + kept.size + "\n");
+	kept = undefined;
+
+	kept = [];
+	for (i = 0; i < 30; i++) // the strings' 16384 entries, small ones
+		kept[i] = json_parse(getJson(db, rows + "1000) SELECT json_group_array(" + i + " || '-' || n) FROM c"));
+	full = 0;
+	for (i = 0; i < kept.size; i++)
+		full += isDefined(kept[i]);
+	kept = undefined;
+	logprint("VMTEST jsonentries " + (full > 2) + " " + (full < 30) + "\n");
+
+	kept = [];
+	for (i = 0; i < 8; i++) // the 65536 script variables
+		kept[i] = json_parse(getJson(db, rows + "15000) SELECT json_group_array(1) FROM c"));
+	full = 0;
+	for (i = 0; i < kept.size; i++)
+		full += isDefined(kept[i]);
+	many = sqlite_query(db, rows + "30000) SELECT 1 FROM c");
+	logprint("VMTEST variables " + (full > 1) + " " + (full < 8) + " " + isDefined(many) + "\n");
+	kept = undefined;
+
 	logprint("VMTEST loopedfx " + isDefined(playLoopedFx(1, 1, (0, 0, 0))) + " " + isDefined(playLoopedFx(0, 1, (0, 0, 0))) + " " + isDefined(playLoopedFx(64, 1, (0, 0, 0))) + "\n");
 
 	wait 4; // sv_reconnectlimit refuses the first test client for 3 s
@@ -97,6 +128,12 @@ main()
 	logprint("VMTEST clone " + isPlayer(bot) + " " + isDefined(bot clonePlayer(1000)) + "\n");
 
 	logprint("VMTEST end\n");
+}
+
+getJson(db, query)
+{
+	rows = sqlite_query(db, query);
+	return rows[0][0];
 }
 
 asyncBig(rows)
@@ -139,6 +176,9 @@ def main():
         os.makedirs(os.path.join(home, MOD, 'scriptdata'))
         with open(os.path.join(home, MOD, 'scriptdata', 'vmtest.csv'), 'w') as f:
             f.write('stale,b\n')
+        for i in range(4):
+            with open(os.path.join(home, MOD, 'scriptdata', f'big{i}.json'), 'w') as f:
+                json.dump([f'{i}-{n}-'.ljust(490, 'x') for n in range(400)], f)
 
         game_log = os.path.join(home, MOD, 'games_mp.log')
         server_log = os.path.join(home, 'server.log')
@@ -174,6 +214,10 @@ def main():
         # the string pool holds 512 KB; running out of it ends the map
         check('sqlite_escape_string refuses a result over 64 KB', lines.get('escape') == "VMTEST escape 0 it''s", lines.get('escape'))
         check('sqlite_query refuses more text than the string pool has', lines.get('sqlrows') == 'VMTEST sqlrows 0 50', lines.get('sqlrows'))
+        check('JSON with more text than the string pool has left is refused', lines.get('jsontext') == 'VMTEST jsontext 1 0 0 1', lines.get('jsontext'))
+        check('and loads once the script lets the rest go', lines.get('jsonagain') == 'VMTEST jsonagain 400', lines.get('jsonagain'))
+        check('json_parse leaves string entries free', lines.get('jsonentries') == 'VMTEST jsonentries 1 1', lines.get('jsonentries'))
+        check('json_parse and sqlite_query leave script variables free', lines.get('variables') == 'VMTEST variables 1 1 0', lines.get('variables'))
         check('an async query with too much text gets no callback', lines.get('asyncrows') == 'VMTEST asyncrows none small 50', lines.get('asyncrows'))
         check('playLoopedFx takes effect ids 1 to 63 only', lines.get('loopedfx') == 'VMTEST loopedfx 1 0 0', lines.get('loopedfx'))
         check('clonePlayer refuses a player without a model', lines.get('clone') == 'VMTEST clone 1 0', lines.get('clone'))

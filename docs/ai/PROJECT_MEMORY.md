@@ -5,6 +5,12 @@ rewritten, at most three bullets each. It records why work mattered, what was
 rejected and what is left open; for what changed in detail see
 [../CHANGES.md](../CHANGES.md) and `git log`.
 
+## 2026-12-27 — JSON checked against the string pool, and counts too
+
+- `json_push_doc` puts a document's strings in the pool before pushing anything, each once (the engine counts references in 16 bits), so the fixed 256 KB limit is gone; the async load is checked when the script takes the result, on the main thread.
+- The pool also runs out of entries (16384) and the VM of variables (65536). Both free ones are lists, so `stackStringFits` and `stackVariablesFit` walk only as far as the reserve plus what is asked. SQLite results use both.
+- On the previous build, three files of 200 KB or 17000 short strings end the map. Values a script builds itself are not checked, as before.
+
 ## 2026-12-27 — text from outside checked against the string pool
 
 - The pool is 512 KB in powers of two of 8 bytes, so eight HTTP bodies of 65000 bytes that a script keeps ended the map. `stackStringFits` (`gsc.cpp`) keeps 64 KB free; HTTP, WebSocket, SQLite and MySQL text goes through it. On the previous build the new checks of `script_vm_test.py` end the map.

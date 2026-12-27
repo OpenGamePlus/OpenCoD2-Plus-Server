@@ -130,6 +130,7 @@ void stackError(const char *format, ...);
 // The longest string a script can hold: the engine's allocator ends the map at 64 KB
 #define STACK_MAX_STRING 65000
 bool stackStringFits(const char *text);
+bool stackVariablesFit(size_t count);
 bool stackHoldString(const char *text, unsigned int *id);
 void stackPushHeldString(unsigned int id);
 

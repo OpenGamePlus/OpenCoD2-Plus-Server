@@ -32,7 +32,6 @@
 
 #include "yyjson/yyjson.h"
 
-#include <string>
 #include <unordered_set>
 
 extern scrVarGlob_t scrVarGlob;
@@ -107,10 +106,6 @@ extern scrVarGlob_t scrVarGlob;
 // Guard every string we push to the VM (parsed values and the stringify
 // result) under the 64 KB ceiling. File writes (json_save) are unaffected.
 #define JSON_MAX_STRING 65000
-
-// The engine's string pool is about 512 KB, shared with the game's own
-// strings, and running out of it ends the map. Identical strings cost it once.
-#define JSON_MAX_STRING_BYTES (256 * 1024)
 
 // Engine MAX_QPATH = 64:
 // https://github.com/voron00/CoD2rev_Server/blob/master/src/universal/q_shared.h#L168
@@ -221,48 +216,78 @@ public:
 // same way gsc_utils_getarraykeys() builds its result.
 // ===========================================================================
 
-static void json_collect_strings(yyjson_val *node, int depth, std::unordered_set<std::string> &seen, size_t *bytes)
+// A string json_to_gsc_push turns into undefined, or a key it skips
+static bool json_string_refused(yyjson_val *node)
 {
+	size_t len = yyjson_get_len(node);
+	return len >= JSON_MAX_STRING || memchr(yyjson_get_str(node), '\0', len) != NULL;
+}
+
+// Puts the node's strings in the pool, each once, and counts the script
+// variables the node needs. Returns false if a string does not fit.
+static bool json_hold_node(yyjson_val *node, int depth, std::unordered_set<unsigned int> &held, size_t *variables)
+{
+	size_t idx, max;
+	yyjson_val *key, *val;
+
 	if ( depth >= JSON_MAX_DEPTH )
-		return;
+		return true;
 
 	if ( yyjson_is_str(node) )
 	{
-		if ( seen.insert(std::string(yyjson_get_str(node), yyjson_get_len(node))).second )
-			*bytes += yyjson_get_len(node);
+		unsigned int id;
+
+		if ( json_string_refused(node) )
+			return true;
+		if ( !stackHoldString(yyjson_get_str(node), &id) )
+			return false;
+		// one reference each: the engine counts them in 16 bits
+		if ( !held.insert(id).second )
+			SL_RemoveRefToString(id);
 	}
 	else if ( yyjson_is_arr(node) )
 	{
-		size_t idx, max;
-		yyjson_val *val;
+		*variables += 1 + yyjson_arr_size(node);
 
 		yyjson_arr_foreach(node, idx, max, val)
-			json_collect_strings(val, depth + 1, seen, bytes);
+		{
+			if ( !json_hold_node(val, depth + 1, held, variables) )
+				return false;
+		}
 	}
 	else if ( yyjson_is_obj(node) )
 	{
-		size_t idx, max;
-		yyjson_val *key, *val;
+		*variables += 1 + yyjson_obj_size(node);
 
 		yyjson_obj_foreach(node, idx, max, key, val)
 		{
-			json_collect_strings(key, depth, seen, bytes);
-			json_collect_strings(val, depth + 1, seen, bytes);
+			if ( !json_hold_node(key, depth, held, variables) || !json_hold_node(val, depth + 1, held, variables) )
+				return false;
 		}
 	}
+
+	return true;
 }
 
-static size_t json_distinct_string_bytes(yyjson_doc *doc)
+static void json_to_gsc_push(yyjson_val *node, int depth);
+
+// Pushes the document's value and frees it. Returns false with nothing pushed
+// if the script string pool or the script variables cannot take all of it, as
+// running out of either ends the map.
+static bool json_push_doc(yyjson_doc *doc)
 {
-	std::unordered_set<std::string> seen;
-	size_t bytes = 0;
+	std::unordered_set<unsigned int> held;
+	size_t variables = 0;
+	bool fits = json_hold_node(yyjson_doc_get_root(doc), 0, held, &variables) && stackVariablesFit(variables);
 
-	// a document this small can't reach the limit
-	if ( yyjson_doc_get_read_size(doc) < JSON_MAX_STRING_BYTES )
-		return 0;
+	if ( fits )
+		json_to_gsc_push(yyjson_doc_get_root(doc), 0);
 
-	json_collect_strings(yyjson_doc_get_root(doc), 0, seen, &bytes);
-	return bytes;
+	for ( std::unordered_set<unsigned int>::iterator it = held.begin(); it != held.end(); ++it )
+		SL_RemoveRefToString(*it);
+
+	yyjson_doc_free(doc);
+	return fits;
 }
 
 static void json_to_gsc_push(yyjson_val *node, int depth)
@@ -744,17 +769,11 @@ void gsc_json_parse()
 		return;
 	}
 
-	if ( json_distinct_string_bytes(doc) > JSON_MAX_STRING_BYTES )
+	if ( !json_push_doc(doc) )
 	{
-		yyjson_doc_free(doc);
-		stackError("gsc_json_parse() input has too much text, max is %d bytes (script string pool)", JSON_MAX_STRING_BYTES);
+		stackError("gsc_json_parse() not enough script memory for the input");
 		stackPushUndefined();
-		return;
 	}
-
-	yyjson_val *root = yyjson_doc_get_root(doc);
-	json_to_gsc_push(root, 0);
-	yyjson_doc_free(doc);
 }
 
 void gsc_json_stringify()
@@ -809,6 +828,14 @@ void gsc_json_stringify()
 	{
 		free(out);
 		stackError("gsc_json_stringify() result (%u bytes) exceeds the engine %d-byte string limit - use json_save", (unsigned)out_len, JSON_MAX_STRING);
+		stackPushUndefined();
+		return;
+	}
+
+	if ( !stackStringFits(out) )
+	{
+		free(out);
+		stackError("gsc_json_stringify() not enough script string memory for the result - use json_save");
 		stackPushUndefined();
 		return;
 	}
@@ -899,16 +926,11 @@ void gsc_json_load()
 		return;
 	}
 
-	if ( json_distinct_string_bytes(doc) > JSON_MAX_STRING_BYTES )
+	if ( !json_push_doc(doc) )
 	{
-		yyjson_doc_free(doc);
-		stackError("gsc_json_load() '%s' has too much text, max is %d bytes (script string pool)", path, JSON_MAX_STRING_BYTES);
+		stackError("gsc_json_load() not enough script memory for '%s'", path);
 		stackPushUndefined();
-		return;
 	}
-
-	json_to_gsc_push(yyjson_doc_get_root(doc), 0);
-	yyjson_doc_free(doc);
 }
 
 // Windows drops trailing dots and spaces ("x.cfg." opens x.cfg) and reads
@@ -1179,14 +1201,6 @@ static void * json_async_load_worker(void *arg)
 		yyjson_doc_free(parsed);
 		parsed = NULL;
 	}
-
-	if ( parsed != NULL && json_distinct_string_bytes(parsed) > JSON_MAX_STRING_BYTES )
-	{
-		snprintf(job->warning, sizeof(job->warning), "[JSON] WARN: async load '%s' has too much text, max is %d bytes - job failed\n", job->abspath, JSON_MAX_STRING_BYTES);
-		yyjson_doc_free(parsed);
-		parsed = NULL;
-	}
-
 
 	pthread_mutex_lock(&json_async_mutex);
 	if ( parsed == NULL )
@@ -1634,8 +1648,11 @@ void gsc_json_async_result()
 	{
 		if ( status == JSON_ASYNC_STATUS_DONE && doc != NULL )
 		{
-			json_to_gsc_push(yyjson_doc_get_root(doc), 0);
-			yyjson_doc_free(doc);
+			if ( !json_push_doc(doc) )
+			{
+				Com_Printf("[JSON] WARN: not enough script memory for async load '%s'\n", job->abspath);
+				stackPushUndefined();
+			}
 		}
 		else
 		{
