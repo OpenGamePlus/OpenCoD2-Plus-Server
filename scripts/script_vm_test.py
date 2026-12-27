@@ -29,6 +29,10 @@ HOOK = 'thread maps\\mp\\gametypes\\_vmtest::main();'
 TEST_SCRIPT = r'''
 main()
 {
+	wait 0.05;
+	bot = addtestclient(); // sv_reconnectlimit refused it for the first 3 s
+	logprint("VMTEST firstbot " + isPlayer(bot) + "\n");
+
 	n = 0;
 	for (i = 0; i < 3; i++)
 	{
@@ -120,12 +124,11 @@ main()
 
 	logprint("VMTEST loopedfx " + isDefined(playLoopedFx(1, 1, (0, 0, 0))) + " " + isDefined(playLoopedFx(0, 1, (0, 0, 0))) + " " + isDefined(playLoopedFx(64, 1, (0, 0, 0))) + "\n");
 
-	wait 4; // sv_reconnectlimit refuses the first test client for 3 s
-	bot = addtestclient(); // a spectator has no model yet
+	wait 1; // for the queries
 	async_sqlite_checkdone();
 	logprint("VMTEST asyncrows " + level.asyncrows + "\n");
 	sqlite_close(db);
-	logprint("VMTEST clone " + isPlayer(bot) + " " + isDefined(bot clonePlayer(1000)) + "\n");
+	logprint("VMTEST clone " + isPlayer(bot) + " " + isDefined(bot clonePlayer(1000)) + "\n"); // a spectator has no model yet
 
 	logprint("VMTEST end\n");
 }
@@ -220,6 +223,7 @@ def main():
         check('json_parse and sqlite_query leave script variables free', lines.get('variables') == 'VMTEST variables 1 1 0', lines.get('variables'))
         check('an async query with too much text gets no callback', lines.get('asyncrows') == 'VMTEST asyncrows none small 50', lines.get('asyncrows'))
         check('playLoopedFx takes effect ids 1 to 63 only', lines.get('loopedfx') == 'VMTEST loopedfx 1 0 0', lines.get('loopedfx'))
+        check('addtestclient works from the first frame', lines.get('firstbot') == 'VMTEST firstbot 1', lines.get('firstbot'))
         check('clonePlayer refuses a player without a model', lines.get('clone') == 'VMTEST clone 1 0', lines.get('clone'))
         if failures:
             print(open(server_log, encoding='latin-1').read()[-3000:])

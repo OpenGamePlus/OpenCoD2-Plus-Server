@@ -904,8 +904,9 @@ void SV_DirectConnect( netadr_t from )
 	challenge = atoi( Info_ValueForKey( userinfo, "challenge" ) );
 	qport = atoi( Info_ValueForKey( userinfo, "qport" ) );
 
-	// quick reject
-	for ( i = 0,cl = svs.clients ; i < sv_maxclients->current.integer ; i++,cl++ )
+	// quick reject, but not of a test client: the first one's address is all
+	// zeros, as in a slot never used, so it was "too soon" for the first seconds
+	for ( i = 0,cl = svs.clients ; from.type != NA_BOT && i < sv_maxclients->current.integer ; i++,cl++ )
 	{
 		if ( NET_CompareBaseAdr( from, cl->netchan.remoteAddress )
 		        && ( cl->netchan.qport == qport
