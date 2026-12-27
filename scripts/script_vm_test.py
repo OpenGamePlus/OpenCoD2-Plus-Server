@@ -10,12 +10,13 @@ its last case runs OP_endswitch, which skips the case table: 12 bytes a case
 on Win64, 16 on Linux x64. memory_int_set writes 4 bytes, not a long's 8.
 An int64 goes whole into a vector or a float argument.
 getSubStr, getArrayKeys, openfile and fgetarg get the arguments that read or
-wrote out of bounds. Exits with 0 when every check passes.
+wrote out of bounds. playLoopedFx refuses an effect id outside 1..63 and
+clonePlayer a player without a model, which crashed the server. Exits with 0 when every check passes.
 """
 import argparse, os, re, subprocess, sys, tempfile
 
 from install_bots import read_game_script
-from smoke_test import free_port, log_lines
+from smoke_test import free_port, log_lines, wait_for
 from http_test import wait_line
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -65,6 +66,12 @@ main()
 	logprint("VMTEST fileio [" + fgetarg(f, 0) + "] " + g + "\n");
 	closefile(f);
 
+	logprint("VMTEST loopedfx " + isDefined(playLoopedFx(1, 1, (0, 0, 0))) + " " + isDefined(playLoopedFx(0, 1, (0, 0, 0))) + " " + isDefined(playLoopedFx(64, 1, (0, 0, 0))) + "\n");
+
+	wait 4; // sv_reconnectlimit refuses the first test client for 3 s
+	bot = addtestclient(); // a spectator has no model yet
+	logprint("VMTEST clone " + isPlayer(bot) + " " + isDefined(bot clonePlayer(1000)) + "\n");
+
 	logprint("VMTEST end\n");
 }
 '''
@@ -109,7 +116,8 @@ def main():
                  '+set', 'sv_libcodUnsafe', '1', '+map', args.map],
                 stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT)
         try:
-            check('test script finished', wait_line(game_log, r'^VMTEST end', 120))
+            wait_for(lambda: server.poll() is not None or wait_line(game_log, r'^VMTEST end', 0.1), 120)
+            check('test script finished', server.poll() is None and wait_line(game_log, r'^VMTEST end', 0.1), f'exit code {server.poll()}')
         finally:
             server.terminate()
             try:
@@ -129,6 +137,8 @@ def main():
         check('getArrayKeys takes arrays only', lines.get('arraykeys') == 'VMTEST arraykeys 0 0 2', lines.get('arraykeys'))
         check('fgetarg before freadln reads nothing freed; a busy read slot is refused',
               lines.get('fileio') == 'VMTEST fileio [] -1', lines.get('fileio'))
+        check('playLoopedFx takes effect ids 1 to 63 only', lines.get('loopedfx') == 'VMTEST loopedfx 1 0 0', lines.get('loopedfx'))
+        check('clonePlayer refuses a player without a model', lines.get('clone') == 'VMTEST clone 1 0', lines.get('clone'))
         if failures:
             print(open(server_log, encoding='latin-1').read()[-3000:])
 

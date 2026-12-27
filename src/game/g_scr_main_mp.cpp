@@ -4958,6 +4958,11 @@ void Scr_PlayLoopedFX()
 	float cullDist = 0;
 	int fxId = Scr_GetInt(0);
 
+	if ( fxId <= 0 || fxId >= MAX_EFFECT_NAMES )
+	{
+		Scr_ParamError(0, va("effect id %i is invalid\n", fxId));
+	}
+
 	// optional parms
 	switch (Scr_GetNumParam())
 	{

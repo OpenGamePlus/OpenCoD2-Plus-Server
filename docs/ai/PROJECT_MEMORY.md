@@ -5,6 +5,12 @@ rewritten, at most three bullets each. It records why work mattered, what was
 rejected and what is left open; for what changed in detail see
 [../CHANGES.md](../CHANGES.md) and `git log`.
 
+## 2026-12-27 — four leftovers of the November audit
+
+- `clonePlayer` on a player without a DObj was a crash any script could cause (signal 11 on the previous build in `script_vm_test.py`), not only a missing check; `playLoopedFx` now takes the ids `playFxOnTag` takes. `downloadingWWW` stayed set after a redirect, so a message from an older map never got a gamestate; `www_plus_test.py` fails there on the previous build.
+- `downloadingWWW` ends with the next gamestate, not at `wwwdl done`, as `wwwdl chkfail` comes after both. ET's clearing of `firstPing` was removed rather than pointed at the right challenge: a client whose `connectResponse` was lost connects again with the same challenge, and a cleared `firstPing` would measure seconds and trip `sv_maxPing`. That one has no test, as LAN addresses skip the ping limits.
+- Left open: replies that can fill the script string pool, and `addtestclient` in the first 3 s, in [../roadmap/debt.md](../roadmap/debt.md).
+
 ## 2026-12-27 — upstream review to ab9a73a
 
 - Nine voron00 commits read and merged keeping our tree (`-s ours`). Taken: the parentheses of `DOBJ_HANDLE_MAX` (`DOBJ_HANDLE_MAX - 1` was 1024, not 2047, so the free DObj count started at half), a script int64 converted whole to a float in `Scr_GetFloat` and `Scr_CastVector`, and the `volatile` store of `Com_Crash_f`. `script_vm_test.py` covers the int64.

@@ -2299,6 +2299,14 @@ void PlayerCmd_ClonePlayer( scr_entref_t entref )
 	assert(client);
 	assert(client->sess.connected != CON_DISCONNECTED);
 
+	obj = Com_GetServerDObj(client->ps.clientNum);
+
+	if ( !obj )
+	{
+		Scr_ObjectError("player has no model");
+		return;
+	}
+
 	body = G_SpawnPlayerClone();
 
 	body->s.clientNum = client->ps.clientNum;
@@ -2316,7 +2324,6 @@ void PlayerCmd_ClonePlayer( scr_entref_t entref )
 	body->s.eType = ET_PLAYER_CORPSE;
 	body->physicsObject = qtrue;
 
-	obj = Com_GetServerDObj(client->ps.clientNum);
 	tree = DObjGetTree(obj);
 
 	for ( i = 0; i < 2; ++i )
